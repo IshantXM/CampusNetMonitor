@@ -8,7 +8,9 @@ test("landing is a responsive, clearly labeled demo with working navigation", as
   await expect(page).toHaveTitle(/Campus Net Monitor/);
   await expect(page.getByRole("heading", { level: 1, name: "Campus Net Monitor" })).toBeVisible();
   await expect(page.getByText(/not live campus measurements/)).toBeVisible();
-  await expect(page.getByRole("img", { name: /isometric illustration/i })).toBeVisible();
+  const illustration = page.getByRole("img", { name: /isometric illustration/i });
+  await expect(illustration).toBeVisible();
+  await expect(illustration).toHaveJSProperty("naturalWidth", 1086);
   if (process.env.LANDING_SCREENSHOT) await page.screenshot({ path: process.env.LANDING_SCREENSHOT });
   await page.getByText("Network Online", { exact: true }).click();
   await expect(page.getByText("Simulated network status")).toBeVisible();

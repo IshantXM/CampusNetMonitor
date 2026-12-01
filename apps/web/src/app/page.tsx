@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, Clock3, Cloud, Monitor, Network,
   Play, ShieldCheck, Signal, UserRound, Wifi, Zap } from "lucide-react";
-import CampusIllustration from "@/components/campus-illustration";
 import styles from "./landing.module.css";
 
 export const metadata: Metadata = {
@@ -57,21 +57,21 @@ export default function Landing() {
             <p className={styles.tagline}>Every connection. One clear view.</p>
             <p className={styles.description}>Monitor, analyze, and manage your campus network with real-time insights and intelligent alerts.</p>
             <div className={styles.buttons}>
-              <Link href="/dashboard" className={styles.primary}>View Dashboard <ArrowRight size={18} aria-hidden="true"/></Link>
+              <Link href="/dashboard" className={styles.primary}><Signal size={20} aria-hidden="true"/> View Dashboard <ArrowRight size={18} aria-hidden="true"/></Link>
               <a href="#about" className={styles.secondary}><Play size={15} fill="currentColor" aria-hidden="true"/> Learn More</a>
             </div>
           </div>
           <figure className={styles.visual}>
-            <CampusIllustration/>
+            <Image src="/campus-twilight.webp" width={1086} height={744} unoptimized fetchPriority="high"
+              alt="Isometric illustration of a university campus at twilight with glowing blue Wi-Fi links"/>
             <figcaption><span className={styles.dot}/> CAMPUS DIGITAL MODEL <i/> ILLUSTRATIVE TOPOLOGY</figcaption>
           </figure>
           <section className={styles.stats} aria-label="Simulated network statistics">
             {stats.map(({ icon: Icon, label, value, change, up }) => <div key={label} className={styles.stat}>
-              <div className={styles.statTop}><span className={styles.statIcon}><Icon size={19} aria-hidden="true"/></span>
-                <span className={up ? styles.up : styles.down} aria-label={`${up ? "up" : "down"} ${change}`}>
-                  {up ? <ArrowUpRight size={13} aria-hidden="true"/> : <ArrowDownRight size={13} aria-hidden="true"/>}{change}</span>
-              </div>
+              <div className={styles.statTop}><span className={styles.statIcon}><Icon size={22} aria-hidden="true"/></span></div>
               <strong>{value}</strong><span className={styles.statLabel}>{label}</span>
+              <span className={up ? styles.up : styles.down} aria-label={`${up ? "up" : "down"} ${change}`}>
+                {up ? <ArrowUpRight size={13} aria-hidden="true"/> : <ArrowDownRight size={13} aria-hidden="true"/>}{change}</span>
             </div>)}
             <small>Illustrative metrics · not live campus measurements</small>
           </section>
@@ -93,9 +93,7 @@ function Twilight() {
       <linearGradient id="twilight" x2=".88" y2="1"><stop stopColor="#050d23"/><stop offset=".48" stopColor="#313457"/><stop offset=".76" stopColor="#634d6e"/><stop offset="1" stopColor="#25314c"/></linearGradient>
       <radialGradient id="sunburst"><stop stopColor="#f39876" stopOpacity=".68"/><stop offset=".49" stopColor="#d67f90" stopOpacity=".32"/><stop offset="1" stopColor="#826894" stopOpacity="0"/></radialGradient>
       <linearGradient id="cloudcolor" x2="0" y2="1"><stop stopColor="#7f709a"/><stop offset=".65" stopColor="#b686a3"/><stop offset="1" stopColor="#f2ab91"/></linearGradient>
-      <linearGradient id="buildingfog" x2=".15" y2="1"><stop stopColor="#514869"/><stop offset=".35" stopColor="#363650"/><stop offset="1" stopColor="#0b1829"/></linearGradient>
       <filter id="cloudsoft" x="-25%" y="-90%" width="150%" height="280%"><feGaussianBlur stdDeviation="10"/></filter>
-      <filter id="buildingblur"><feGaussianBlur stdDeviation="2.7"/></filter>
       <filter id="glare" x="-50%" y="-400%" width="200%" height="900%"><feGaussianBlur stdDeviation="6"/></filter>
     </defs>
     <rect width="1600" height="900" fill="url(#twilight)"/>
@@ -107,12 +105,6 @@ function Twilight() {
       <path opacity=".27" d="M107 303c117-25 195-20 274-29 109-13 187-54 300-38 45 7 73 17 117 19-104 7-165 30-237 37-168 18-309 12-454 31z"/>
     </g>
     <path d="M820 456c140-24 239-7 333-35s207-37 447-41" fill="none" stroke="#e59681" strokeWidth="8" opacity=".42" filter="url(#glare)"/>
-    <g transform="translate(860 217)" opacity=".59" filter="url(#buildingblur)">
-      <path d="M0 412V152h52v-23h200v23h39V85h28V69h64V48h108v21h62v18h34v71h101v-23h56v-13h77v290z" fill="url(#buildingfog)" stroke="#a18390" strokeOpacity=".45" strokeWidth="2"/>
-      <path d="M298 108h289M0 226h291m294 12h236M303 283h283" stroke="#dfab9c" strokeOpacity=".4" strokeWidth="4"/>
-      <text x="440" y="143" textAnchor="middle" fill="#f6cbab" fontFamily="Arial,sans-serif" fontSize="34" fontWeight="800" letterSpacing="9">KNIT</text>
-      {Array.from({ length: 65 }, (_, i) => <rect key={i} x={16 + (i % 13) * 62} y={177 + Math.floor(i / 13) * 41} width="29" height="17" rx="2" fill={i % 7 === 0 ? "#f2a77f" : "#111a2e"} opacity={i % 7 === 0 ? ".6" : ".74"}/>)}
-    </g>
     <path fill="#132236" opacity=".65" d="M0 541c100 29 149-6 233 19 117 34 259 5 343 33 111 36 212-4 338 9 152 16 326-41 686-28v326H0z"/>
   </svg>;
 }
