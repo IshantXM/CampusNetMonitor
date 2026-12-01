@@ -1,12 +1,29 @@
 # Deployment and rollback
 
-**Supported release target:** private, loopback-bound Docker Compose demo. One web server, one API process and one PostgreSQL 18.7 database. The API image includes the approved numeric model and its compact held-out evaluation summary, not the raw archive or training runs. If mounting a custom `MODEL_DIR`, include both `mesh-model.json` and its matching `mesh-evaluation.json`; the API verifies their model version and checksum at startup.
+## Local PostgreSQL on Windows or Linux
 
-1. Check Docker engine, image registry access and free loopback ports. If other services occupy ports 3000 or 8000, set `WEB_PORT` and `API_PORT`; set `WEB_PUBLIC_ORIGIN` and `CORS_ORIGINS` to the matching web origin if appropriate.
-2. `docker compose config --quiet`, then `docker compose up --build --wait --wait-timeout 120`. PostgreSQL must be healthy before Alembic runs; API readiness verifies database reachability and the loaded model. Web readiness uses the internal model API through its public-facing same-origin proxy.
-3. Open `http://localhost:3000`. Check `http://localhost:8000/health` and `/ready`. Follow [demo-script.md](demo-script.md), or run `corepack pnpm exec playwright test` from `apps/web`. `SMOKE_URL` can override the URL.
-4. `docker compose logs --tail 100 api web` on any failure. Match the returned request ID; do not log raw report descriptions. A version/checksum conflict requires restoring the exact prior artifact or incrementing the artifact version for an intentional replacement, never changing the schema by hand.
+The host launcher connects to your existing database (for example `CampusNetMonitor`). It does not create or remove the database. Create a login role named `campusnet_runtime` with a generated password. Do not grant it ownership, DDL privileges, `CREATEROLE`, or database superuser. Keep migration-owner URLs separate. Both service runtime URLs must target the **same** database because the FastAPI mutations append audit events in the same transaction.
 
-**Private hosted instance:** retain one API worker/process, use a provider-managed PostgreSQL database on a private network and the `postgresql+psycopg://` connection scheme, inject secrets outside Git, and use `APP_ENV=production`, `API_INTERNAL_URL`, exact `WEB_PUBLIC_ORIGIN`, and explicit `CORS_ORIGINS`. Set a TLS reverse proxy with a request-body cap and per-client rate limiting before any public exposure. An authenticated access gateway is recommended for anything beyond a disposable synthetic demo. No remote hosting or live monitoring is configured by this repository. The process-local write cap is not a distributed or per-client rate limit. Anyone with access can read/write demo content; do not run this stack with sensitive data.
+1. Copy `.env.example` to ignored `.env` and configure the database URLs, two distinct random keys and bootstrap admin. For Windows PostgreSQL on the host use `127.0.0.1`; the host launcher also rewrites `host.docker.internal` to loopback.
+2. Install Node 24 with Corepack, Python 3.13 and `python -m pip install uv==0.13.10`.
+3. `node scripts/local.mjs setup` installs locked packages, generates the Prisma client, applies both migrations, grants the runtime role, seeds the initial account if credentials are provided and builds Next.js. Re-running seed does not reset an existing account password.
+4. `node scripts/local.mjs start` starts both services on loopback. Set `LOCAL_WEB_PORT` and `LOCAL_API_PORT` in the shell if the defaults are occupied. Visit the printed **localhost** URL so the origin matches and Chromium accepts the Secure cookies on loopback. Remote deployment requires HTTPS.
+5. Sign in at `/login`. Only authorized staff may view `/dashboard`. Bootstrap credentials are held in `.env`; remove the bootstrap password after first use and keep it in your password manager. Rotate any database password previously shared.
 
-**Persistence:** `docker compose down` preserves the database volume. Before upgrade, export from the target instance (`pg_dump --format=custom`) and test restore into a separate database. If upgrading from an old local scaffold, back that database up before running the migration; legacy incidents/events are preserved, but old synthetic counters cannot be reconstructed into actual reports. Use the prior image plus its compatible backup if rollback requires schema reversal. Never remove the database volume to recover a release.
+Run `node scripts/local.mjs smoke` against an isolated test instance. Set `SMOKE_EMAIL` and `SMOKE_PASSWORD` when not using the bootstrap administrator, and use matching `LOCAL_WEB_PORT`/`LOCAL_API_PORT` overrides for both commands. The suite creates and retires synthetic test records; do not point it at a live operational database.
+
+## Docker Compose and hosting
+
+Point both sets of URLs at an existing PostgreSQL server reachable by the containers. On Docker Desktop, `host.docker.internal` only works when PostgreSQL/host routing permits it; don't expose the database publicly to make it work. Use the host launcher when PostgreSQL only listens on the host loopback interface. For managed PostgreSQL configure TLS (`sslmode=require`, or verified TLS as supported by the provider). Inject secrets, including migration URLs, only into their designated jobs.
+
+```sh
+docker compose config --quiet
+docker compose up --build --wait --wait-timeout 120
+docker compose run --rm auth-seed
+```
+
+Compose jobs run Prisma and Alembic before the services, and runtime containers don't receive the migration-owner credentials. Public hosting requires a TLS edge with HSTS, stringent time/body/rate limits, appropriate PostgreSQL access and backups, and a trusted IP header policy. Bind FastAPI privately. The packaged model and matching evaluation summary are required at startup. No production hardware integration is configured.
+
+## Recovery
+
+Export a database backup before upgrades, test restore to a separate database, and retain the compatible prior image. Request IDs and `docker compose logs --tail 80 api web` can help diagnose failures without leaking credentials. User and session revocation is effective on the next request; revoke active sessions and rotate signing keys immediately if compromised. Do not remove a database or relax audit triggers to recover an upgrade. Institute retention for expired token-family tombstones, login buckets, and separately backed-up audit logs before public rollout.

@@ -25,7 +25,7 @@ def client(tmp_path):
         config.attributes["connection"] = connection
         command.upgrade(config, "head")
     engine.dispose()
-    with TestClient(create_app(url)) as client:
+    with TestClient(create_app(url, enforce_gateway=False)) as client:
         yield client
 
 
@@ -61,7 +61,7 @@ def test_unpaired_evaluation_blocks_startup(tmp_path):
     evidence["model_sha256"] = "0" * 64
     (tmp_path / "mesh-evaluation.json").write_text(json.dumps(evidence))
     with pytest.raises(RuntimeError, match="does not match"):
-        with TestClient(create_app(f"sqlite:///{(tmp_path / 'db').as_posix()}", model_path)):
+        with TestClient(create_app(f"sqlite:///{(tmp_path / 'db').as_posix()}", model_path, enforce_gateway=False)):
             pass
 
 
@@ -134,7 +134,7 @@ def test_postgres_release_workflow(monkeypatch):
     url = os.environ["TEST_POSTGRES_URL"]
     monkeypatch.setenv("DATABASE_URL", url)
     command.upgrade(Config(str(ROOT / "services/api/alembic.ini")), "head")
-    with TestClient(create_app(url)) as client:
+    with TestClient(create_app(url, enforce_gateway=False)) as client:
         with ThreadPoolExecutor(max_workers=4) as pool:
             responses = list(pool.map(lambda _: client.post("/api/v1/reports", json=REPORT), range(8)))
         assert all(r.status_code == 201 for r in responses)

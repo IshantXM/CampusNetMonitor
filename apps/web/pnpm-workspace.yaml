@@ -1,5 +1,8 @@
 allowBuilds:
+  '@prisma/client': false
+  '@prisma/engines': true
+  prisma: false
   sharp: false
   unrs-resolver: false
 fetchTimeout: 300000
-networkConcurrency: 8
+networkConcurrency: 5

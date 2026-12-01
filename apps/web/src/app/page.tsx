@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BarChart3, ChevronDown, Cloud, Network, Play, ShieldCheck, Signal, UserRound, Zap } from "lucide-react";
+import { ArrowRight, BarChart3, Cloud, Network, Play, ShieldCheck, Signal, UserRound, Zap } from "lucide-react";
 import MobileMenu from "@/components/mobile-menu";
 import "./landing.css";
 
@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 };
 
 const menu = [
-  ["Home", "/"], ["Analytics", "/dashboard#model"], ["Alerts", "/dashboard#incident-centre"],
-  ["Devices", "/dashboard#topology"], ["About", "#about"],
+  ["Home", "/"], ["Analytics", "/dashboard#model"], ["Alerts", "/dashboard#alerts"],
+  ["Devices", "/dashboard#devices"], ["About", "#about"],
 ] as const;
 
 const features = [
@@ -29,18 +29,14 @@ export default function Landing() {
     <div className="shell">
       <header className="header">
         <Link className="logo" href="/" aria-label="Campus Net Monitor home"><Signal size={30} aria-hidden="true"/><span>Campus Net <b>Monitor</b></span></Link>
-        <nav className="menu" aria-label="Primary navigation">
+          <nav className="menu" aria-label="Primary navigation">
           {menu.map(([label, href]) => <Link key={label} href={href} aria-current={label === "Home" ? "page" : undefined}>{label}</Link>)}
         </nav>
         <MobileMenu links={menu} className="landingMenu"/>
         <div className="headerActions">
           <details className="dropdown">
-            <summary className="networkStatus"><span className="dot"/>Network Online<ChevronDown size={14} aria-hidden="true"/></summary>
-            <div className="popover"><strong>Simulated network status</strong><p>This indicator is illustrative. No campus equipment or live telemetry is connected.</p></div>
-          </details>
-          <details className="dropdown">
             <summary className="profileAvatar" aria-label="Demo profile"><UserRound size={19} aria-hidden="true"/></summary>
-            <div className="popover"><strong>Demo visitor</strong><p>Explore the private demo without signing in.</p><Link href="/dashboard">Open dashboard <ArrowRight size={14}/></Link></div>
+            <div className="popover"><strong>Secure workspace</strong><p>Staff sign in before viewing network information.</p><Link href="/login?next=%2Fdashboard">Staff sign in <ArrowRight size={14}/></Link></div>
           </details>
         </div>
       </header>

@@ -24,29 +24,57 @@ jobs:
       - run: uv sync --locked --python 3.13
       - run: uv run ruff check .
       - run: uv run pytest
-  web-and-compose:
+  full-stack:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_PASSWORD: ci-owner
+          POSTGRES_USER: ci_owner
+          POSTGRES_DB: CampusNetMonitor
+        ports: ["5432:5432"]
+        options: --health-cmd 'pg_isready -U ci_owner -d CampusNetMonitor' --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       - uses: actions/setup-node@v4
         with:
           node-version: '24.14.0'
-      - run: corepack enable
-      - run: pnpm install --frozen-lockfile
+      - run: python -m pip install uv==0.13.10
+      - name: Create isolated credentials
+        env:
+          PGPASSWORD: ci-owner
+        run: |
+          runtime=$(openssl rand -hex 24)
+          staff=$(openssl rand -hex 24)
+          psql -h 127.0.0.1 -U ci_owner -d CampusNetMonitor -v ON_ERROR_STOP=1 -c "CREATE ROLE campusnet_runtime LOGIN PASSWORD '$runtime'" > /dev/null
+          cat > .env <<EOF
+          AUTH_DATABASE_URL=postgresql://campusnet_runtime:$runtime@127.0.0.1:5432/CampusNetMonitor
+          AUTH_MIGRATION_URL=postgresql://ci_owner:ci-owner@127.0.0.1:5432/CampusNetMonitor
+          DATABASE_URL=postgresql+psycopg://campusnet_runtime:$runtime@127.0.0.1:5432/CampusNetMonitor
+          DATABASE_MIGRATION_URL=postgresql+psycopg://ci_owner:ci-owner@127.0.0.1:5432/CampusNetMonitor
+          AUTH_SIGNING_SECRET=$(openssl rand -hex 32)
+          GATEWAY_SECRET=$(openssl rand -hex 32)
+          AUTH_RUNTIME_DB_ROLE=campusnet_runtime
+          INITIAL_ADMIN_EMAIL=admin@ci.invalid
+          INITIAL_ADMIN_PASSWORD=$staff
+          EOF
+          echo "SMOKE_EMAIL=admin@ci.invalid" >> "$GITHUB_ENV"
+          echo "SMOKE_PASSWORD=$staff" >> "$GITHUB_ENV"
+          echo "::add-mask::$staff"
+      - run: node scripts/local.mjs setup
+      - run: corepack pnpm lint && corepack pnpm typecheck && corepack pnpm test
         working-directory: apps/web
-      - run: pnpm lint && pnpm typecheck && pnpm test
+      - run: corepack pnpm exec playwright install --with-deps chromium
         working-directory: apps/web
-      - run: pnpm exec playwright install --with-deps chromium
-        working-directory: apps/web
-      - run: docker compose up --build --wait --wait-timeout 120
-      - run: pnpm exec playwright test
-        working-directory: apps/web
-      - if: failure()
-        run: docker compose logs
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: browser-traces
-          path: apps/web/test-results/
-      - if: always()
-        run: docker compose down
+      - run: |
+          node scripts/local.mjs start &
+          runner=$!
+          trap 'kill "$runner"' EXIT
+          curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://localhost:3000/api/health
+          curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://localhost:8000/ready
+          cd apps/web
+          corepack pnpm smoke

@@ -12,4 +12,4 @@ COPY artifacts/mesh-model.json artifacts/mesh-evaluation.json ./artifacts/
 ENV MODEL_DIR=/app/artifacts
 USER 10001:10001
 EXPOSE 8000
-CMD ["sh", "-ec", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log --log-level ${LOG_LEVEL:-info}"]
+CMD ["sh", "-ec", "exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log --log-level ${LOG_LEVEL:-info}"]

@@ -1,16 +1,17 @@
 # CampusNetMirror
 
-CampusNetMirror is an applied ML study and a private incident-review demo. It lets you file synthetic campus reports, review grouped incidents and technician actions, and run a measured anomaly model on separately sourced, archived telemetry. It does **not** monitor a live campus or verify root cause.
+CampusNetMirror is a staff-only incident workspace and applied ML study. The landing page is public; device inventory, alerts, incident actions and archived telemetry are behind PostgreSQL-backed authentication and permissions. The workspace uses synthetic campus fixtures, does **not** connect to campus equipment, and does not verify root cause.
 
 ## Run the local release
 
-With Docker Engine and Docker Compose v2:
+Configure the ignored root `.env` for an existing PostgreSQL database using [.env.example](.env.example). Under Node 24 and Python 3.13 with uv:
 
 ```sh
-docker compose up --build --wait --wait-timeout 120
+node scripts/local.mjs setup
+node scripts/local.mjs start
 ```
 
-Open <http://localhost:3000> for the landing page or <http://localhost:3000/dashboard> for incident review. **Analytics** opens held-out results for the active model. API: [health](http://localhost:8000/health), [readiness](http://localhost:8000/ready), [development docs](http://localhost:8000/docs). Everything published is bound to loopback. Use [the deployment runbook](docs/deployment.md) for alternate ports, configuration, migrations, and rollback. Do not enter real student or network data.
+Open `http://localhost:3000`, sign in at `/login` with the bootstrap account configured in `.env`, then use `/dashboard` for incident review. **Analytics** opens held-out results for the active model. For alternate ports, Docker Compose, migration roles and rollback, see the [deployment runbook](docs/deployment.md). Do not enter real student or campus network data.
 
 ## Study and portfolio
 
@@ -19,7 +20,7 @@ The WITNESS link returned 404, so the study took the [documented plan fallback](
 - [25-page report](docs/deliverables/campusnetmirror-report.pdf) · [11-slide presentation](docs/deliverables/campusnetmirror-slides.pdf) · [demo video](docs/deliverables/demo-walkthrough.mp4) · [walkthrough script](docs/demo-script.md)
 - [16:9 landing page preview](docs/deliverables/landing-16x9.png)
 - [Data acquisition](data/README.md) · [data card](docs/data-card.md) · [saved runs](artifacts/mesh-study/) · [robustness plot](artifacts/mesh-study/robustness.png)
-- [API contract and schema](docs/api.md) · [release verification](BRAIN.md/TASKS.md)
+- [Security architecture](docs/security.md) · [API contract and schema](docs/api.md) · [release verification](BRAIN.md/TASKS.md)
 
 ## Develop and reproduce
 
@@ -29,15 +30,13 @@ Use Python 3.13, uv 0.13.10, and Node 24 with the package manager pinned in `app
 uv sync --locked
 uv run ruff check .
 uv run pytest
-uv run alembic -c services/api/alembic.ini upgrade head
-uv run uvicorn app.main:app --app-dir services/api --port 8000 --no-access-log
 ```
 
-The direct API defaults to SQLite; set `DATABASE_URL` to use PostgreSQL. Set `TEST_POSTGRES_URL` to a **dedicated test database** to run the PostgreSQL integration test. In a separate shell under `apps/web`:
+The running application requires PostgreSQL. The isolated Python tests can use SQLite; set `TEST_POSTGRES_URL` to a **dedicated test database** for their PostgreSQL integration case. Under `apps/web`:
 
 ```sh
 corepack pnpm install --frozen-lockfile
-corepack pnpm dev
+corepack pnpm exec prisma generate
 corepack pnpm lint
 corepack pnpm typecheck
 corepack pnpm test
@@ -53,4 +52,4 @@ uv run python -m ml.campusnet.study --out artifacts/reproduced --artifact artifa
 uv run python docs/build_portfolio.py
 ```
 
-Report tables and figures are generated from the saved release run. For a custom web port/origin, set `WEB_PUBLIC_ORIGIN` and `SMOKE_URL` to that same origin. The plan's optional localization, deep multimodal architectures, and live integration remain out of scope.
+Browser tests need `SMOKE_EMAIL`, `SMOKE_PASSWORD` and a running smoke instance. Set `SMOKE_URL` when using a custom port and use an isolated database for the mutation suite. Report tables and figures are generated from the saved release run. Live integration remains out of scope.

@@ -14,11 +14,13 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from .db import Event, Group, Incident, Location, ModelVersion, Prediction, Report, db_url, iso, make_engine, now, sessions
+from .gateway_auth import audit_change, authenticate
 from .model import MeshModel
 
 
@@ -258,7 +260,7 @@ def require_incident(db, incident_id):
     return row
 
 
-def create_app(database_url=None, model_path=None):
+def create_app(database_url=None, model_path=None, *, enforce_gateway=True):
     production = os.getenv("APP_ENV", "development") == "production"
     url = database_url or db_url()
     if production and (not os.getenv("DATABASE_URL") or not url.startswith("postgresql+psycopg://")):
@@ -276,6 +278,13 @@ def create_app(database_url=None, model_path=None):
 
     @asynccontextmanager
     async def lifespan(app):
+        if enforce_gateway:
+            try:
+                app.state.gateway_key = bytes.fromhex(os.environ["GATEWAY_SECRET"])
+                if len(app.state.gateway_key) != 32 or engine.dialect.name != "postgresql":
+                    raise ValueError
+            except (ValueError, KeyError):
+                raise RuntimeError("Configure a 32-byte gateway signing key and PostgreSQL") from None
         configured_dir = os.getenv("MODEL_DIR")
         model_dir = Path(configured_dir) if configured_dir else Path(__file__).resolve().parents[3] / "artifacts"
         artifact = model_path or model_dir / "mesh-model.json"
@@ -302,7 +311,16 @@ def create_app(database_url=None, model_path=None):
         yield
         engine.dispose()
 
-    app = FastAPI(title="CampusNetMirror API", version="1.0.0", lifespan=lifespan,
+    def get_db():
+        with session_factory() as db:
+            yield db
+
+    async def check_gateway(request: Request, db=Depends(get_db)):
+        if enforce_gateway:
+            body = await request.body() if request.method in {"POST", "PATCH"} else b""
+            await run_in_threadpool(authenticate, request, db, request.app.state.gateway_key, body)
+
+    app = FastAPI(title="CampusNetMirror API", version="1.0.0", lifespan=lifespan, dependencies=[Depends(check_gateway)],
                   docs_url=None if production else "/docs", redoc_url=None if production else "/redoc")
     app.add_middleware(LimitBody)
     app.add_middleware(CORSMiddleware,
@@ -310,10 +328,6 @@ def create_app(database_url=None, model_path=None):
                                       if origin.strip() and origin.strip() != "*"],
                        allow_methods=["GET", "POST", "PATCH"], allow_headers=["Content-Type"],
                        expose_headers=["X-Request-ID"])
-
-    def get_db():
-        with session_factory() as db:
-            yield db
 
     def response_error(request, status, detail):
         return JSONResponse({"detail": detail, "request_id": request.state.request_id}, status_code=status)
@@ -418,6 +432,7 @@ def create_app(database_url=None, model_path=None):
         db.add(report)
         db.execute(update(Incident).where(Incident.id == group.incident_id).values(reports=Incident.reports + 1))
         db.add(Event(id=str(uuid4()), incident_id=group.incident_id, kind="report.received", note="Synthetic report received"))
+        audit_change(db, "report:create", report.id)
         db.commit()
         return report_json(report)
 
@@ -452,6 +467,7 @@ def create_app(database_url=None, model_path=None):
             raise HTTPException(409, "Incident changed; refresh and try again")
         note = f"{previous} → {payload.status}" + (f": {payload.note}" if payload.note else "")
         db.add(Event(id=str(uuid4()), incident_id=incident_id, kind="status.changed", note=note))
+        audit_change(db, "incident:status_change", incident_id)
         db.commit()
         return incident_json(incident)
 
@@ -460,6 +476,7 @@ def create_app(database_url=None, model_path=None):
         require_incident(db, incident_id)
         row = Event(id=str(uuid4()), incident_id=incident_id, kind="note.added", note=payload.note)
         db.add(row)
+        audit_change(db, "incident:add_note", incident_id)
         db.commit()
         return {"id": row.id, "kind": row.kind, "note": row.note, "created_at": iso(row.created_at)}
 
@@ -487,6 +504,7 @@ def create_app(database_url=None, model_path=None):
                          sample_id=payload.sample_id, result=result, created_at=datetime.now(timezone.utc))
         response = DiagnosisOut(prediction_id=row.id, created_at=row.created_at, **result)
         db.add(row)
+        audit_change(db, "diagnosis:create", row.id)
         db.commit()
         return response
 

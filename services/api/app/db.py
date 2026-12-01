@@ -96,3 +96,10 @@ class Prediction(Base):
     sample_id: Mapped[str] = mapped_column(String(40))
     result: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class GatewayAssertion(Base):
+    __tablename__ = "gateway_assertions"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

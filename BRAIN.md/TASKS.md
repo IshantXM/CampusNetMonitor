@@ -17,6 +17,16 @@ This section uses the final plan's TASK and AC IDs. The original scaffold histor
 
 The supported target is a private synthetic demo, not a live or public campus rollout. Public deployment, live transfer validation and a formal cross-browser accessibility audit are not verified.
 
+## Staff security release (latest)
+
+| Area | Verification |
+|---|---|
+| AC-SEC-01: Database connection and security schema | Prisma deployed `202612010001_security` to the existing `CampusNetMonitor` database. Alembic applied the API schema, and the bootstrap admin and four sample access points were provisioned. A separate PostgreSQL test database rejected editing the audit table and demoting its last active Super Admin. |
+| AC-SEC-02: Zero-trust access, revocation and masking | Both the direct Python data endpoint and unauthenticated Next inventory returned `401`. Chromium verified Secure/HttpOnly/SameSite cookies, origin enforcement, viewer masking, role enforcement, replay detection, logout, lockout, and transactional audit creation. |
+| AC-SEC-03: Full-stack handoff | Native production build and both health endpoints passed on Windows using loopback ports 13008 and 18008. Ruff and ESLint passed; 14 Python tests (with PostgreSQL), 3 Node unit tests and 5 Playwright Chromium tests passed. The latest landing screenshot and workflow recording are in `docs/deliverables`. |
+
+The runtime privilege role is separate from migration ownership. Real equipment actions, public production hosting and remote CI for this release were not verified.
+
 ## Rules
 
 - Each task should have one clear outcome small enough to implement and verify.

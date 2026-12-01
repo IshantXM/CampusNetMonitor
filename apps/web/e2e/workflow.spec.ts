@@ -2,6 +2,14 @@ import { expect, test } from "@playwright/test";
 
 const pauseForRecording = process.env.RECORD_DEMO === "1" ? 1700 : 0;
 
+test.beforeEach(async ({ page, baseURL }, info) => {
+  if (info.title.startsWith("landing")) return;
+  const email = process.env.SMOKE_EMAIL, password = process.env.SMOKE_PASSWORD;
+  if (!email || !password || !baseURL) throw new Error("Set SMOKE_EMAIL and SMOKE_PASSWORD to a provisioned test administrator");
+  const session = await page.request.post("/api/auth/login", { headers: { origin: new URL(baseURL).origin }, data: { email, password } });
+  expect(session.status()).toBe(200);
+});
+
 test("landing is a responsive, clearly labeled demo with working navigation", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/");
@@ -15,14 +23,13 @@ test("landing is a responsive, clearly labeled demo with working navigation", as
   await expect(illustration).toBeVisible();
   await expect(illustration).toHaveJSProperty("naturalWidth", 1086);
   if (process.env.LANDING_SCREENSHOT) await page.screenshot({ path: process.env.LANDING_SCREENSHOT, animations: "disabled" });
-  await page.getByText("Network Online", { exact: true }).click();
-  await expect(page.getByText("Simulated network status")).toBeVisible();
+  await expect(page.getByText("Network Online", { exact: true })).toHaveCount(0);
   await page.getByRole("link", { name: "Learn More" }).click();
   await expect(page).toHaveURL(/#about$/);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.getByRole("link", { name: "View Dashboard" }).click();
-  await expect(page.getByRole("heading", { name: "Campus incident review" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Staff sign in" })).toBeVisible();
 });
 
 test("burger links reach each section and reduced motion disables fades", async ({ page }) => {
@@ -30,7 +37,7 @@ test("burger links reach each section and reduced motion disables fades", async 
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const [label, location, target] of [
     ["Home", "/", "Campus Net Monitor"], ["Analytics", "/dashboard#model", "Research model"],
-    ["Alerts", "/dashboard#incident-centre", "Incident centre"], ["Devices", "/dashboard#topology", "Campus topology"],
+    ["Alerts", "/dashboard#alerts", "Alerts"], ["Devices", "/dashboard#devices", "Managed access points"],
     ["About", "/#about", ""],
   ]) {
     await page.goto("/");
@@ -46,7 +53,7 @@ test("burger links reach each section and reduced motion disables fades", async 
   await page.goto("/dashboard");
   await expect(page.locator("header").getByText("RESEARCH DEMO", { exact: true })).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "Mobile navigation" });
-  for (const [label, hash] of [["Overview", "overview"], ["Alerts", "incident-centre"], ["Devices", "topology"], ["Analytics", "model"], ["New demo report", "new-report"]]) {
+  for (const [label, hash] of [["Overview", "overview"], ["Alerts", "alerts"], ["Devices", "devices"], ["Analytics", "model"], ["New report", "new-report"], ["User administration", "users"]]) {
     await page.getByLabel("Open navigation").click();
     await nav.getByRole("link", { name: label, exact: true }).click();
     await expect(page).toHaveURL(url => url.hash === `#${hash}`);
@@ -98,6 +105,7 @@ test("report, review, record a note, and score archived telemetry", async ({ pag
 test("mobile layout and keyboard skip link", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");

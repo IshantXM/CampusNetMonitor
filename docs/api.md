@@ -1,6 +1,6 @@
 # API contract
 
-Development schema: `GET /openapi.json` and `/docs` on the loopback API port. The release schema is also saved as [openapi.json](openapi.json). Browser traffic uses the web server's allowlisted same-origin `/api/v1` proxy; it does not need the internal API address. Error bodies from the API are `{detail, request_id}`; correlate `X-Request-ID` with structured logs.
+The saved FastAPI schema is [openapi.json](openapi.json). Browser traffic uses the authenticated same-origin `/api/v1` gateway. Direct data calls to FastAPI require a per-request gateway assertion; use the browser API rather than making public calls to its loopback port. See [security.md](security.md) for staff auth, RBAC, inventory and audit routes. Error responses include `detail` and `request_id`.
 
 | Method and path | Behavior |
 |---|---|
