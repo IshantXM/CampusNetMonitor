@@ -3,3 +3,4 @@
 *.png binary
 *.webp binary
 *.gz binary
+artifacts/mesh-model.json binary

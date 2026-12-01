@@ -217,6 +217,30 @@ class ActiveModelOut(ModelRef):
     limitations: list[str]
 
 
+class EvaluationMethod(BaseModel):
+    mean_ap: float = Field(ge=0, le=1)
+    sd_ap: float | None = Field(ge=0, le=1)
+
+
+class EvaluationCondition(BaseModel):
+    views: list[View] = Field(min_length=1, max_length=3)
+    methods: dict[Literal["constant", "isolation_forest", "standard", "dropout"], EvaluationMethod]
+    event_alerts: int = Field(ge=0)
+    outside_alerts: int = Field(ge=0)
+
+
+class EvaluationOut(BaseModel):
+    model_version: str
+    model_sha256: str
+    dataset: str
+    evaluation: Literal["documented_event_window"]
+    test_captures: int = Field(gt=0)
+    event_captures: int = Field(gt=0)
+    deployed_seed: int
+    paired_seeds: list[int]
+    conditions: list[EvaluationCondition] = Field(min_length=7, max_length=7)
+
+
 def incident_json(row):
     return {**{k: getattr(row, k) for k in ("id", "title", "building", "floor", "category", "severity", "status", "reports")},
             "created_at": iso(row.created_at), "is_demo": True, "next_status": TRANSITIONS.get(row.status)}
@@ -257,6 +281,17 @@ def create_app(database_url=None, model_path=None):
         artifact = model_path or model_dir / "mesh-model.json"
         app.state.model = MeshModel(artifact, os.getenv("MODEL_VERSION", "1.0.0"))
         model = app.state.model
+        evidence = EvaluationOut.model_validate_json(artifact.with_name("mesh-evaluation.json").read_bytes())
+        if evidence.model_sha256 != model.checksum or evidence.model_version != model.data["version"]:
+            raise RuntimeError("Held-out evaluation does not match the configured model artifact")
+        if (evidence.event_captures >= evidence.test_captures
+                or evidence.deployed_seed != model.data["seed"] or evidence.dataset != model.data["dataset"]
+                or {"+".join(condition.views) for condition in evidence.conditions} != set(model.data["thresholds"])
+                or any(condition.event_alerts > evidence.event_captures
+                       or condition.outside_alerts > evidence.test_captures - evidence.event_captures
+                       or len(condition.methods) != 4 for condition in evidence.conditions)):
+            raise RuntimeError("Held-out evaluation contains inconsistent conditions or operating-point counts")
+        app.state.evaluation = evidence
         with session_factory() as db:
             row = db.scalar(select(ModelVersion).where(ModelVersion.version == model.data["version"]))
             if row and row.sha256 != model.checksum:
@@ -431,6 +466,10 @@ def create_app(database_url=None, model_path=None):
     @app.get("/api/v1/models/active", response_model=ActiveModelOut)
     def active_model():
         return app.state.model.metadata()
+
+    @app.get("/api/v1/models/active/evaluation", response_model=EvaluationOut)
+    def active_evaluation():
+        return app.state.evaluation
 
     @app.post("/api/v1/diagnoses", response_model=DiagnosisOut, status_code=201)
     def diagnose(payload: DiagnosisIn, db=Depends(get_db)):

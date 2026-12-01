@@ -1,0 +1,196 @@
+{
+  "model_version": "1.0.0",
+  "model_sha256": "5d191f1192d430aee5fc36d5f92bc3b439a8125974f570dc4baaa1afaf19f4b4",
+  "dataset": "GuifiSants production wireless mesh / Dataverse v1.2",
+  "evaluation": "documented_event_window",
+  "test_captures": 1162,
+  "event_captures": 122,
+  "deployed_seed": 17,
+  "paired_seeds": [
+    17,
+    31,
+    53
+  ],
+  "conditions": [
+    {
+      "views": [
+        "compute",
+        "memory",
+        "traffic"
+      ],
+      "methods": {
+        "constant": {
+          "mean_ap": 0.10499139414802065,
+          "sd_ap": null
+        },
+        "isolation_forest": {
+          "mean_ap": 0.6065185939548395,
+          "sd_ap": null
+        },
+        "standard": {
+          "mean_ap": 0.7052099004228083,
+          "sd_ap": 0.00526087384983139
+        },
+        "dropout": {
+          "mean_ap": 0.6928397420258866,
+          "sd_ap": 0.014493974996648841
+        }
+      },
+      "event_alerts": 16,
+      "outside_alerts": 14
+    },
+    {
+      "views": [
+        "compute",
+        "memory"
+      ],
+      "methods": {
+        "constant": {
+          "mean_ap": 0.10499139414802065,
+          "sd_ap": null
+        },
+        "isolation_forest": {
+          "mean_ap": 0.8179982103481769,
+          "sd_ap": null
+        },
+        "standard": {
+          "mean_ap": 0.585567961982338,
+          "sd_ap": 0.018603372812906104
+        },
+        "dropout": {
+          "mean_ap": 0.6453681832333316,
+          "sd_ap": 0.023633364068298825
+        }
+      },
+      "event_alerts": 7,
+      "outside_alerts": 11
+    },
+    {
+      "views": [
+        "compute",
+        "traffic"
+      ],
+      "methods": {
+        "constant": {
+          "mean_ap": 0.10499139414802065,
+          "sd_ap": null
+        },
+        "isolation_forest": {
+          "mean_ap": 0.6238790226874469,
+          "sd_ap": null
+        },
+        "standard": {
+          "mean_ap": 0.43459470547407686,
+          "sd_ap": 0.10565816688978784
+        },
+        "dropout": {
+          "mean_ap": 0.5383004899130677,
+          "sd_ap": 0.01763525928439969
+        }
+      },
+      "event_alerts": 7,
+      "outside_alerts": 12
+    },
+    {
+      "views": [
+        "memory",
+        "traffic"
+      ],
+      "methods": {
+        "constant": {
+          "mean_ap": 0.10499139414802065,
+          "sd_ap": null
+        },
+        "isolation_forest": {
+          "mean_ap": 0.6819372598185983,
+          "sd_ap": null
+        },
+        "standard": {
+          "mean_ap": 0.8597823411753284,
+          "sd_ap": 0.03316444927609799
+        },
+        "dropout": {
+          "mean_ap": 0.8125469944187043,
+          "sd_ap": 0.0160725797831649
+        }
+      },
+      "event_alerts": 4,
+      "outside_alerts": 5
+    },
+    {
+      "views": [
+        "compute"
+      ],
+      "methods": {
+        "constant": {
+          "mean_ap": 0.10499139414802065,
+          "sd_ap": null
+        },
+        "isolation_forest": {
+          "mean_ap": 0.5989238519216016,
+          "sd_ap": null
+        },
+        "standard": {
+          "mean_ap": 0.5496347381764735,
+          "sd_ap": 0.18764773727805564
+        },
+        "dropout": {
+          "mean_ap": 0.6181955179234105,
+          "sd_ap": 0.007376000162525764
+        }
+      },
+      "event_alerts": 6,
+      "outside_alerts": 10
+    },
+    {
+      "views": [
+        "memory"
+      ],
+      "methods": {
+        "constant": {
+          "mean_ap": 0.10499139414802065,
+          "sd_ap": null
+        },
+        "isolation_forest": {
+          "mean_ap": 0.35131450594022945,
+          "sd_ap": null
+        },
+        "standard": {
+          "mean_ap": 0.5615436250649498,
+          "sd_ap": 0.26197168504394874
+        },
+        "dropout": {
+          "mean_ap": 0.4807536052196461,
+          "sd_ap": 0.04653997242305079
+        }
+      },
+      "event_alerts": 77,
+      "outside_alerts": 123
+    },
+    {
+      "views": [
+        "traffic"
+      ],
+      "methods": {
+        "constant": {
+          "mean_ap": 0.10499139414802065,
+          "sd_ap": null
+        },
+        "isolation_forest": {
+          "mean_ap": 0.657061850656861,
+          "sd_ap": null
+        },
+        "standard": {
+          "mean_ap": 0.5239772038820858,
+          "sd_ap": 0.23287034359050623
+        },
+        "dropout": {
+          "mean_ap": 0.6185276294734142,
+          "sd_ap": 0.05388883481874733
+        }
+      },
+      "event_alerts": 0,
+      "outside_alerts": 5
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Deployment and rollback
 
-**Supported release target:** private, loopback-bound Docker Compose demo. One web server, one API process and one PostgreSQL 18.7 database. The dataset is not needed at runtime and the API image contains just the approved model, not the raw file or experiments.
+**Supported release target:** private, loopback-bound Docker Compose demo. One web server, one API process and one PostgreSQL 18.7 database. The API image includes the approved numeric model and its compact held-out evaluation summary, not the raw archive or training runs. If mounting a custom `MODEL_DIR`, include both `mesh-model.json` and its matching `mesh-evaluation.json`; the API verifies their model version and checksum at startup.
 
 1. Check Docker engine, image registry access and free loopback ports. If other services occupy ports 3000 or 8000, set `WEB_PORT` and `API_PORT`; set `WEB_PUBLIC_ORIGIN` and `CORS_ORIGINS` to the matching web origin if appropriate.
 2. `docker compose config --quiet`, then `docker compose up --build --wait --wait-timeout 120`. PostgreSQL must be healthy before Alembic runs; API readiness verifies database reachability and the loaded model. Web readiness uses the internal model API through its public-facing same-origin proxy.

@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 from pathlib import Path
 
@@ -39,6 +40,29 @@ def test_readiness_summary_and_schema(client):
     assert schema["paths"]["/api/v1/diagnoses"]["post"]["responses"]["201"]["content"]["application/json"]["schema"] == {
         "$ref": "#/components/schemas/DiagnosisOut"
     }
+
+
+def test_held_out_evaluation_is_bound_to_the_active_artifact(client):
+    model = client.get("/api/v1/models/active").json()
+    response = client.get("/api/v1/models/active/evaluation")
+    assert response.status_code == 200
+    evaluation = response.json()
+    assert evaluation["model_version"] == model["version"]
+    assert evaluation["model_sha256"] == model["sha256"]
+    assert evaluation["test_captures"] == 1162 and evaluation["event_captures"] == 122
+    assert len(evaluation["conditions"]) == 7
+    assert evaluation["conditions"][0]["event_alerts"] == 16
+
+
+def test_unpaired_evaluation_blocks_startup(tmp_path):
+    model_path = tmp_path / "mesh-model.json"
+    model_path.write_bytes((ROOT / "artifacts/mesh-model.json").read_bytes())
+    evidence = json.loads((ROOT / "artifacts/mesh-evaluation.json").read_text())
+    evidence["model_sha256"] = "0" * 64
+    (tmp_path / "mesh-evaluation.json").write_text(json.dumps(evidence))
+    with pytest.raises(RuntimeError, match="does not match"):
+        with TestClient(create_app(f"sqlite:///{(tmp_path / 'db').as_posix()}", model_path)):
+            pass
 
 
 def test_report_validation_grouping_and_retrieval(client):

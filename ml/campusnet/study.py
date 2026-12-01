@@ -15,6 +15,8 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.neural_network import MLPRegressor
 from threadpoolctl import threadpool_limits
 
+from .publish_evaluation import publish
+
 matplotlib.use("Agg")
 
 
@@ -187,6 +189,7 @@ def evaluate(config, source, out, artifact):
         out / "error_examples.csv", index=False)
     save(out / "engineering.json", {"artifact_bytes": artifact.stat().st_size, "numpy": np.__version__,
                                     "pandas": pd.__version__, "latency_unit": "batch ms/capture; one BLAS thread"})
+    publish(out, artifact)
     plot(results, out)
 
 

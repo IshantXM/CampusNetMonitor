@@ -13,6 +13,7 @@ Development schema: `GET /openapi.json` and `/docs` on the loopback API port. Th
 | POST `/api/v1/incidents/{id}/status` | `{status, note?}` → consecutive lifecycle step or `409`. |
 | POST `/api/v1/incidents/{id}/notes` | `{note}` → 201 with saved timeline event. |
 | GET `/api/v1/models/active` | Version, SHA-256, limitations, and approved sample/telemetry metadata. |
+| GET `/api/v1/models/active/evaluation` | Saved, model-linked test counts and all seven missing-input comparisons. Runtime never recalculates or retrains the experiment. |
 | POST `/api/v1/diagnoses` | `{incident_id, sample_id, available_modalities}` → 201 with persisted, versioned advisory result. |
 
 Example: `{"incident_id":"INC-DEMO-1","sample_id":"mesh-event","available_modalities":["compute","memory"]}`. The complete response describes raw score, per-mask threshold, evidence by observed view, missing views, release/model provenance and caveats. It does not imply that the sample is telemetry about the selected incident. No input view means `422`; an unknown sample means `404`; inference failure means `503`. Inputs are limited to 8 KiB and mutations share a process-local 60/min default cap. Azure/AWS/other hosting is not assumed.

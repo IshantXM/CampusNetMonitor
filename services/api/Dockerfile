@@ -8,7 +8,7 @@ RUN --mount=type=cache,id=campusnet-python,target=/root/.cache \
 COPY services/api/app ./app
 COPY services/api/migrations ./migrations
 COPY services/api/alembic.ini ./alembic.ini
-COPY artifacts/mesh-model.json ./artifacts/mesh-model.json
+COPY artifacts/mesh-model.json artifacts/mesh-evaluation.json ./artifacts/
 ENV MODEL_DIR=/app/artifacts
 USER 10001:10001
 EXPOSE 8000

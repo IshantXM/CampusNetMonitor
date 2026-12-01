@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from app.model import MeshModel
+from ml.campusnet.publish_evaluation import publish
 from ml.campusnet.study import masks, packed, split
 
 
@@ -44,3 +45,12 @@ def test_export_matches_held_out_predictions_for_every_mask():
                 assert (result["outcome"] == "anomaly_flagged") == (item["alert"] == "True")
                 checked.add((sample_id, item["views"]))
     assert len(checked) == 14
+
+
+def test_public_evaluation_regenerates_from_saved_experiment(tmp_path):
+    artifact = tmp_path / "mesh-model.json"
+    artifact.write_bytes((ROOT / "artifacts/mesh-model.json").read_bytes())
+    publish(ROOT / "artifacts/mesh-study", artifact)
+    actual = json.loads(artifact.with_name("mesh-evaluation.json").read_text())
+    expected = json.loads((ROOT / "artifacts/mesh-evaluation.json").read_text())
+    assert actual == expected

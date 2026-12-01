@@ -381,6 +381,24 @@
         }
       }
     },
+    "/api/v1/models/active/evaluation": {
+      "get": {
+        "summary": "Active Evaluation",
+        "operationId": "active_evaluation_api_v1_models_active_evaluation_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/diagnoses": {
       "post": {
         "summary": "Diagnose",
@@ -754,6 +772,150 @@
           "limitations"
         ],
         "title": "DiagnosisOut"
+      },
+      "EvaluationCondition": {
+        "properties": {
+          "views": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "compute",
+                "memory",
+                "traffic"
+              ]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Views"
+          },
+          "methods": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EvaluationMethod"
+            },
+            "propertyNames": {
+              "enum": [
+                "constant",
+                "isolation_forest",
+                "standard",
+                "dropout"
+              ]
+            },
+            "type": "object",
+            "title": "Methods"
+          },
+          "event_alerts": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Event Alerts"
+          },
+          "outside_alerts": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Outside Alerts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "views",
+          "methods",
+          "event_alerts",
+          "outside_alerts"
+        ],
+        "title": "EvaluationCondition"
+      },
+      "EvaluationMethod": {
+        "properties": {
+          "mean_ap": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Mean Ap"
+          },
+          "sd_ap": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sd Ap"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mean_ap",
+          "sd_ap"
+        ],
+        "title": "EvaluationMethod"
+      },
+      "EvaluationOut": {
+        "properties": {
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "model_sha256": {
+            "type": "string",
+            "title": "Model Sha256"
+          },
+          "dataset": {
+            "type": "string",
+            "title": "Dataset"
+          },
+          "evaluation": {
+            "type": "string",
+            "const": "documented_event_window",
+            "title": "Evaluation"
+          },
+          "test_captures": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Test Captures"
+          },
+          "event_captures": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Event Captures"
+          },
+          "deployed_seed": {
+            "type": "integer",
+            "title": "Deployed Seed"
+          },
+          "paired_seeds": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Paired Seeds"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluationCondition"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 7,
+            "title": "Conditions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_version",
+          "model_sha256",
+          "dataset",
+          "evaluation",
+          "test_captures",
+          "event_captures",
+          "deployed_seed",
+          "paired_seeds",
+          "conditions"
+        ],
+        "title": "EvaluationOut"
       },
       "EventOut": {
         "properties": {

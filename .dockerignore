@@ -12,3 +12,4 @@
 !services/api/alembic.ini
 !artifacts/
 !artifacts/mesh-model.json
+!artifacts/mesh-evaluation.json
