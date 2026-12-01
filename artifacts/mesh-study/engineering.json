@@ -1,0 +1,6 @@
+{
+  "artifact_bytes": 19115,
+  "numpy": "2.3.2",
+  "pandas": "2.3.1",
+  "latency_unit": "batch ms/capture; one BLAS thread"
+}

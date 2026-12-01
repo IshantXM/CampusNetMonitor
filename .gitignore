@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.venv/
+__pycache__/
+*.py[cod]
+*.db
+.env
+.env.local
+data/raw/**
+data/processed/**
+artifacts/*.joblib
+*.tsbuildinfo
+.ruff_cache/
+.pytest_cache/
+apps/web/test-results/
+apps/web/playwright-report/

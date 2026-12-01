@@ -1,0 +1,17 @@
+{
+  "dataset": "GuifiSants production wireless mesh / Dataverse v1.2",
+  "file": "data/raw/dataset_meshmon.gz",
+  "md5": "0c5345365c92cdc275e6ddc1ba65708c",
+  "train_end": "2021-04-05 00:00:00",
+  "validation_start": "2021-04-05 02:00:00",
+  "validation_end": "2021-04-11 00:00:00",
+  "test_start": "2021-04-11 02:00:00",
+  "event_start": "2021-04-14 02:00:00",
+  "event_end": "2021-04-14 17:50:00",
+  "seeds": [17, 31, 53],
+  "modalities": {
+    "compute": ["processes", "loadavg-m1", "system.rate", "ctxt.rate"],
+    "memory": ["nr_slab_unreclaimable", "nr_anon_pages", "page_tables", "swap"],
+    "traffic": ["wifi.txb.rate", "wifi.rxb.rate", "wifi.txp.rate", "wifi.rxp.rate"]
+  }
+}

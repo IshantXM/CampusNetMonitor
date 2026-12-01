@@ -1,0 +1,19 @@
+[project]
+name = "campusnetmirror"
+version = "1.0.0"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "alembic==1.19.2", "fastapi==0.138.2", "uvicorn==0.42.0", "SQLAlchemy==2.0.43",
+  "numpy==2.3.2", "psycopg[binary]==3.2.10", "pydantic==2.11.7",
+]
+
+[dependency-groups]
+research = ["pandas==2.3.1", "scikit-learn==1.9.0", "matplotlib==3.10.8", "threadpoolctl==3.6.0"]
+dev = ["pytest==9.1.1", "httpx==0.28.1", "ruff==0.15.0", "reportlab==5.0.1", {include-group = "research"}]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = [".", "services/api"]
+testpaths = ["services/api/tests", "ml/tests"]

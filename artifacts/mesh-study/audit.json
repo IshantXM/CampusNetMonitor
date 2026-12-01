@@ -1,0 +1,50 @@
+{
+  "source_rows": 7931,
+  "source_columns": 2388,
+  "selected_raw_columns": 750,
+  "source_md5": "0c5345365c92cdc275e6ddc1ba65708c",
+  "empty_rows": 0,
+  "later_exact_duplicates": 0,
+  "source_null_fraction": 0.046225696633463625,
+  "aggregate_feature_missing": {
+    "compute:processes:median": 0,
+    "compute:processes:p90": 0,
+    "compute:loadavg-m1:median": 0,
+    "compute:loadavg-m1:p90": 0,
+    "compute:system.rate:median": 0,
+    "compute:system.rate:p90": 0,
+    "compute:ctxt.rate:median": 0,
+    "compute:ctxt.rate:p90": 0,
+    "memory:nr_slab_unreclaimable:median": 0,
+    "memory:nr_slab_unreclaimable:p90": 0,
+    "memory:nr_anon_pages:median": 0,
+    "memory:nr_anon_pages:p90": 0,
+    "memory:page_tables:median": 0,
+    "memory:page_tables:p90": 0,
+    "memory:swap:median": 0,
+    "memory:swap:p90": 0,
+    "traffic:wifi.txb.rate:median": 0,
+    "traffic:wifi.txb.rate:p90": 0,
+    "traffic:wifi.rxb.rate:median": 0,
+    "traffic:wifi.rxb.rate:p90": 0,
+    "traffic:wifi.txp.rate:median": 0,
+    "traffic:wifi.txp.rate:p90": 0,
+    "traffic:wifi.rxp.rate:median": 0,
+    "traffic:wifi.rxp.rate:p90": 0
+  },
+  "first_capture_utc": "2021-03-16 00:00:00+00:00",
+  "last_capture_utc": "2021-04-16 00:00:00+00:00",
+  "excluded_from_paired_experiment_missing_entire_view": 0,
+  "split_counts": {
+    "train": 5273,
+    "validation": 1459,
+    "test": 1162,
+    "embargo": 37
+  },
+  "paired_counts": {
+    "train": 5273,
+    "validation": 1459,
+    "test": 1162,
+    "event": 122
+  }
+}
