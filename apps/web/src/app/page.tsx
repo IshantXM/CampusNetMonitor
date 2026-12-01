@@ -1,198 +1,118 @@
-"use client";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, Clock3, Cloud, Monitor, Network,
+  Play, ShieldCheck, Signal, UserRound, Wifi, Zap } from "lucide-react";
+import CampusIllustration from "@/components/campus-illustration";
+import styles from "./landing.module.css";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Activity, Building2, Cpu, FilePlus2, Map, Wifi } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { api, type Detail, type Incident, type Model, type Prediction, type Report, type Status, type Summary } from "@/lib/api-client";
+export const metadata: Metadata = {
+  title: "Campus Net Monitor · Every connection. One clear view.",
+  description: "Explore a simulated campus network and an applied ML incident-review demo.",
+};
 
-const statuses: Status[] = ["open", "acknowledged", "investigating", "resolved", "closed"];
-const categories = { slow_network: "Slow network", cannot_connect: "Cannot connect", weak_signal: "Weak signal", disconnects: "Frequent disconnects" };
-const PAGE_SIZE = 25;
-const errorText = (error: unknown) => error instanceof Error ? error.message : "Unable to complete request";
-const timestamp = (value: string) => new Date(value).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+const menu = [
+  ["Home", "/"], ["Analytics", "/dashboard#model"], ["Alerts", "/dashboard#incident-centre"],
+  ["Devices", "/dashboard#topology"], ["About", "#about"],
+];
 
-export default function Home() {
-  const [summary, setSummary] = useState<Summary>();
-  const [model, setModel] = useState<Model>();
-  const [rows, setRows] = useState<Incident[]>();
-  const [filter, setFilter] = useState("");
-  const [sort, setSort] = useState("newest");
-  const [page, setPage] = useState(0);
-  const [query, setQuery] = useState("");
-  const [refresh, setRefresh] = useState(0);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [reportError, setReportError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [selected, setSelected] = useState<string>();
-  const [detail, setDetail] = useState<Detail>();
-  const [detailError, setDetailError] = useState("");
-  const detailTitle = useRef<HTMLHeadingElement>(null);
+const stats = [
+  { icon: Monitor, value: "5.2K+", label: "Active Devices", change: "12%", up: true },
+  { icon: Wifi, value: "99.9%", label: "Network Uptime", change: "0.1%", up: true },
+  { icon: Clock3, value: "12ms", label: "Avg Latency", change: "18%", up: false },
+];
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    const params = new URLSearchParams({ sort, limit: String(PAGE_SIZE), offset: String(page * PAGE_SIZE) });
-    if (filter) params.set("status", filter);
-    Promise.all([api<Summary>("dashboard/summary", undefined, signal), api<Model>("models/active", undefined, signal),
-      api<Incident[]>(`incidents?${params}`, undefined, signal)]).then(([a, b, c]) => {
-      if (signal.aborted) return;
-      setSummary(a); setModel(b); setRows(c); setError("");
-    }).catch(e => { if (!signal.aborted) setError(errorText(e)); });
-    return () => controller.abort();
-  }, [filter, sort, page, refresh]);
+const features = [
+  { icon: ShieldCheck, label: "KNIT Sultanpur", text: "Campus-inspired demo" },
+  { icon: Network, label: "Smart Monitoring", text: "Campus topology" },
+  { icon: Zap, label: "Instant Alerts", text: "Incident review workflow" },
+  { icon: BarChart3, label: "Deep Analytics", text: "Archived telemetry study" },
+  { icon: Cloud, label: "Reliable & Scalable", text: "Containerized architecture" },
+];
 
-  useEffect(() => {
-    if (!selected) return;
-    const controller = new AbortController();
-    api<Detail>(`incidents/${selected}`, undefined, controller.signal).then(result => {
-      if (!controller.signal.aborted) { setDetail(result); setDetailError(""); }
-    }).catch(e => { if (!controller.signal.aborted) setDetailError(errorText(e)); });
-    return () => controller.abort();
-  }, [selected, refresh]);
-
-  function openIncident(id: string) {
-    if (id !== selected) setDetail(undefined);
-    setSelected(id); setDetailError("");
-    detailTitle.current?.focus();
-  }
-
-  async function submitReport(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    setSubmitting(true); setReportError(""); setNotice("");
-    try {
-      const report = await api<Report>("reports", Object.fromEntries(new FormData(form)));
-      form.reset(); openIncident(report.incident_id);
-      setFilter(""); setPage(0); setRefresh(x => x + 1); setNotice("Synthetic report saved and linked to the incident.");
-    } catch (e) { setReportError(errorText(e)); }
-    finally { setSubmitting(false); }
-  }
-
-  const filtered = rows?.filter(row => `${row.title} ${row.building} ${row.id}`.toLowerCase().includes(query.trim().toLowerCase()));
-  return <div className="app-shell">
-    <a className="skip-link" href="#overview">Skip to content</a>
-    <aside className="sidebar">
-      <div className="brand"><div className="brand-mark"><Wifi size={19}/></div><div><strong>CampusNetMirror</strong><span>INCIDENT INTELLIGENCE</span></div></div>
-      <div className="nav-label">OPERATIONS</div>
-      <nav aria-label="Workspace">
-        <a className="nav-item active" href="#overview" aria-label="Overview"><Activity size={17}/>Overview</a>
-        <a className="nav-item" href="#incident-centre" aria-label="Incident centre"><Activity size={17}/>Incidents</a>
-        <a className="nav-item" href="#topology" aria-label="Campus topology"><Map size={17}/>Campus topology</a>
-        <a className="nav-item" href="#model" aria-label="Research model"><Cpu size={17}/>Research model</a>
-        <a className="nav-item" href="#new-report" aria-label="New demo report"><FilePlus2 size={17}/>New demo report</a>
-      </nav>
-      <div className="sidebar-bottom"><div className="demo-note"><div className="demo-dot"/><div><b>Demo environment</b><span>No live campus connection</span></div></div></div>
-    </aside>
-    <main id="overview" className="main-area" tabIndex={-1}>
-      <header className="topbar"><div className="breadcrumb">Synthetic campus <span>/</span> <b>Operations</b></div><span className="live-label">RESEARCH DEMO</span></header>
-      <div className="page-content release-page">
-        <section className="page-heading"><div><div className="eyebrow">NETWORK OPERATIONS WORKSPACE</div><h1>Campus incident review</h1><p>Review synthetic reports and test an advisory model with archived research telemetry.</p></div></section>
-        <div className="demo-banner"><div><b>Two separate data sources</b><span>The campus, topology and reports are synthetic. The approved GuifiSants telemetry samples were measured elsewhere and are not evidence about these campus incidents.</span></div></div>
-        {error && <p role="alert" className="error-text">{error} <button className="text-button" onClick={() => setRefresh(x => x + 1)}>Retry workspace</button></p>}
-        <section className="release-metrics" aria-label="Workspace summary">
-          <div className="release-panel"><p>Active demo incidents</p><strong>{summary?.active_incidents ?? "—"}</strong></div>
-          <div className="release-panel"><p>Stored synthetic reports</p><strong>{summary?.total_reports ?? "—"}</strong></div>
-          <div className="release-panel"><p>Approved research samples</p><strong>{model?.samples.length ?? "—"}</strong></div>
-        </section>
-        <section className="release-panel" id="incident-centre">
-          <h2>Incident centre</h2>
-          <div className="release-controls">
-            <label>Search this page<Input value={query} onChange={e => setQuery(e.target.value)} placeholder="Title, building or ID"/></label>
-            <label>Status filter<select value={filter} onChange={e => { setFilter(e.target.value); setPage(0); }}><option value="">All statuses</option>{statuses.map(s => <option key={s}>{s}</option>)}</select></label>
-            <label>Sort<select value={sort} onChange={e => { setSort(e.target.value); setPage(0); }}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
-          </div>
-          {!rows && !error && <p role="status">Loading incidents…</p>}
-          {filtered?.length === 0 && <p>No matching incidents on this page.</p>}
-          {!!filtered?.length && <div className="table-wrap" tabIndex={0} role="region" aria-label="Incident list"><table><thead><tr><th scope="col">Incident</th><th scope="col">Location</th><th scope="col">Severity</th><th scope="col">Reports</th><th scope="col">Status</th></tr></thead><tbody>
-            {filtered.map(row => <tr key={row.id}><td><button className="text-button" onClick={() => openIncident(row.id)}>{row.title}</button></td><td>{row.building} · {row.floor}</td><td>{row.severity}</td><td>{row.reports}</td><td className="capitalize">{row.status}</td></tr>)}
-          </tbody></table></div>}
-          {rows && <div className="release-actions"><Button variant="outline" disabled={page === 0} onClick={() => setPage(x => x - 1)}>Previous</Button><span>Page {page + 1}</span><Button variant="outline" disabled={rows.length < PAGE_SIZE} onClick={() => setPage(x => x + 1)}>Next</Button></div>}
-        </section>
-        <section className="release-panel" aria-labelledby="detail-heading">
-          <h2 id="detail-heading" ref={detailTitle} tabIndex={-1}>Incident detail</h2>
-          {!selected && <p>Select an incident to review its history or run a research sample.</p>}
-          {selected && detail?.id !== selected && !detailError && <p role="status">Loading incident detail…</p>}
-          {detailError && <p role="alert" className="error-text">{detailError} <button className="text-button" onClick={() => setRefresh(x => x + 1)}>Retry incident</button></p>}
-          {detail?.id === selected && detail && <Inspector key={detail.id} detail={detail} model={model} refresh={() => setRefresh(x => x + 1)}/>}
-        </section>
-        <div className="release-two">
-          <section className="release-panel" id="new-report"><h2>New demo report</h2><p>Use a fictional complaint. Do not enter personal or sensitive information.</p>
-            <form className="release-form" onSubmit={submitReport}>
-              <label>Location<select name="location_id" required defaultValue=""><option value="" disabled>Select synthetic location</option>{summary?.topology.locations.map(x => <option key={x.id} value={x.id}>{x.building} · {x.floor}</option>)}</select></label>
-              <label>Issue type<select name="category" required>{Object.entries(categories).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-              <label>Fictional complaint<Textarea name="description" required minLength={8} maxLength={500} placeholder="Example: Wi-Fi was slow during a fictional class."/></label>
-              {reportError && <p role="alert" className="error-text">{reportError}</p>}
-              <Button type="submit" disabled={!summary || submitting}>{submitting ? "Submitting…" : "Submit report"}</Button>
-            </form>
-          </section>
-          <section className="release-panel" id="topology"><h2>Campus topology</h2><p>Synthetic layout only; there is no device telemetry in this view.</p>
-            <div className="topology"><div className="topo-node router"><div><Wifi size={18}/></div><b>{summary?.topology.root ?? "Synthetic campus core"}</b></div>
-              <div className="release-topology">{summary?.topology.locations.map(x => <div key={x.id} className="topo-node"><div><Building2 size={17}/></div><b>{x.building}</b><span>{x.floor}</span></div>)}</div>
-            </div>
-          </section>
+export default function Landing() {
+  return <div className={styles.landing}>
+    <div className={styles.sky} aria-hidden="true"><Twilight/></div>
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <Link className={styles.logo} href="/" aria-label="Campus Net Monitor home"><Signal size={30} aria-hidden="true"/><span>Campus Net <b>Monitor</b></span></Link>
+        <nav className={styles.menu} aria-label="Primary navigation">
+          {menu.map(([label, href]) => <Link key={label} href={href} aria-current={label === "Home" ? "page" : undefined}>{label}</Link>)}
+        </nav>
+        <div className={styles.headerActions}>
+          <details className={styles.dropdown}>
+            <summary className={styles.status}><span className={styles.dot}/>Network Online<ChevronDown size={14} aria-hidden="true"/></summary>
+            <div className={styles.popover}><strong>Simulated network status</strong><p>This indicator is illustrative. No campus equipment or live telemetry is connected.</p></div>
+          </details>
+          <details className={styles.dropdown}>
+            <summary className={styles.avatar} aria-label="Demo profile"><UserRound size={19} aria-hidden="true"/></summary>
+            <div className={styles.popover}><strong>Demo visitor</strong><p>Explore the private demo without signing in.</p><Link href="/dashboard">Open dashboard <ArrowRight size={14}/></Link></div>
+          </details>
         </div>
-        <section className="release-panel" id="model"><h2>Research model</h2>{model && <><h3>{model.name} · v{model.version}</h3><p>Unsupervised anomaly detection · <a className="text-button" href={`https://doi.org/${model.source_doi}`}>{model.dataset}</a></p><ul>{model.limitations.map(item => <li key={item}>{item}</li>)}</ul></>}</section>
-        <footer className="footer">CampusNetMirror · Applied ML research prototype · no automated network actions</footer>
-      </div>
-    </main>
-    {notice && <div className="toast" role="status">{notice}<button type="button" onClick={() => setNotice("")} aria-label="Dismiss message">×</button></div>}
+      </header>
+      <main className={styles.main}>
+        <section className={styles.hero} aria-labelledby="landing-title">
+          <div className={styles.intro}>
+            <div className={styles.eyebrow}><span className={styles.dot}/> Real-Time Campus Network Monitor <span className={styles.badgeLabel}>DEMO</span></div>
+            <h1 id="landing-title">Campus Net <span>Monitor</span></h1>
+            <p className={styles.tagline}>Every connection. One clear view.</p>
+            <p className={styles.description}>Monitor, analyze, and manage your campus network with real-time insights and intelligent alerts.</p>
+            <div className={styles.buttons}>
+              <Link href="/dashboard" className={styles.primary}>View Dashboard <ArrowRight size={18} aria-hidden="true"/></Link>
+              <a href="#about" className={styles.secondary}><Play size={15} fill="currentColor" aria-hidden="true"/> Learn More</a>
+            </div>
+          </div>
+          <figure className={styles.visual}>
+            <CampusIllustration/>
+            <figcaption><span className={styles.dot}/> CAMPUS DIGITAL MODEL <i/> ILLUSTRATIVE TOPOLOGY</figcaption>
+          </figure>
+          <section className={styles.stats} aria-label="Simulated network statistics">
+            {stats.map(({ icon: Icon, label, value, change, up }) => <div key={label} className={styles.stat}>
+              <div className={styles.statTop}><span className={styles.statIcon}><Icon size={19} aria-hidden="true"/></span>
+                <span className={up ? styles.up : styles.down} aria-label={`${up ? "up" : "down"} ${change}`}>
+                  {up ? <ArrowUpRight size={13} aria-hidden="true"/> : <ArrowDownRight size={13} aria-hidden="true"/>}{change}</span>
+              </div>
+              <strong>{value}</strong><span className={styles.statLabel}>{label}</span>
+            </div>)}
+            <small>Illustrative metrics · not live campus measurements</small>
+          </section>
+        </section>
+      </main>
+      <footer id="about" className={styles.footer} tabIndex={-1}>
+        <div className={styles.features}>{features.map(({ icon: Icon, label, text }) => <div key={label} className={styles.feature}>
+          <span className={styles.featureIcon}><Icon size={21} aria-hidden="true"/></span><div><strong>{label}</strong><small>{text}</small></div>
+        </div>)}</div>
+        <p>An applied ML research demo. The campus scene is inspired by KNIT Sultanpur; it does not imply institutional affiliation or endorsement.</p>
+      </footer>
+    </div>
   </div>;
 }
 
-function Inspector({ detail, model, refresh }: { detail: Detail; model?: Model; refresh: () => void }) {
-  const [views, setViews] = useState<string[] | undefined>();
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState("");
-  const [error, setError] = useState("");
-  const [prediction, setPrediction] = useState<Prediction>();
-  const present = views ?? model?.modalities ?? [];
-  async function action<T>(path: string, body: object, success: string): Promise<T | undefined> {
-    setBusy(true); setError(""); setResult("");
-    try { const data = await api<T>(path, body); setResult(success); refresh(); return data; }
-    catch (e) { setError(errorText(e)); }
-    finally { setBusy(false); }
-  }
-  async function run(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const data = await action<Prediction>("diagnoses", { incident_id: detail.id, sample_id: form.get("sample_id"), available_modalities: present }, "Research prediction saved.");
-    if (data) setPrediction(data);
-  }
-  async function addNote(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    if (await action(`incidents/${detail.id}/notes`, Object.fromEntries(new FormData(form)), "Technician note saved.")) form.reset();
-  }
-  const current = prediction ?? detail.predictions[0];
-  return <div className="release-detail">
-    <h3>{detail.title}</h3><p>{detail.building} · {detail.floor} · <strong className="capitalize">{detail.status}</strong> · Synthetic incident</p>
-    <div className="release-two">
-      <div><h4>Technician actions</h4>
-        {detail.next_status && <Button disabled={busy} variant="outline" onClick={() => void action(`incidents/${detail.id}/status`, { status: detail.next_status }, "Incident status updated.")}>Move to {detail.next_status}</Button>}
-        <form className="release-form" onSubmit={addNote}><label>Technician note<Input name="note" required maxLength={500} placeholder="Fictional actions only"/></label><Button variant="outline" type="submit" disabled={busy}>Add note</Button></form>
-        <h4>Timeline</h4>{detail.events.length ? <ul className="release-list">{detail.events.map(e => <li key={e.id}><strong>{e.note || e.kind}</strong><small>{timestamp(e.created_at)}</small></li>)}</ul> : <p>No events yet.</p>}
-        <h4>Synthetic complaints</h4>{detail.report_examples.length ? <ul className="release-list">{detail.report_examples.map(r => <li key={r.id}>{r.description}<small>{timestamp(r.created_at)}</small></li>)}</ul> : <p>No stored report examples.</p>}
-      </div>
-      <div><h4>Archived telemetry inference</h4><p>This research sample is not linked to the synthetic complaint.</p>
-        {model && <form className="release-form" onSubmit={run}>
-          <label>Approved research sample<select name="sample_id" required>{model.samples.map(sample => <option value={sample.id} key={sample.id}>{sample.documented_event ? "Documented event window" : "Outside documented window"} · {timestamp(sample.captured_at)}</option>)}</select></label>
-          <fieldset><legend>Available telemetry views</legend>{model.modalities.map(view => <label className="release-check" key={view}><input type="checkbox" checked={present.includes(view)} onChange={e => setViews(e.target.checked ? [...present, view] : present.filter(x => x !== view))}/>{view}</label>)}</fieldset>
-          {!present.length && <p>Select at least one view to run inference.</p>}
-          <Button type="submit" disabled={busy || !present.length}>{busy ? "Working…" : "Run inference"}</Button>
-        </form>}
-        {current && <article className="research-result" aria-label="Latest research prediction"><h4>{current.outcome === "anomaly_flagged" ? "Anomaly flagged" : "Below threshold"}</h4><p>Reconstruction error: <strong>{current.score.toFixed(4)}</strong> · Threshold: {current.threshold.toFixed(4)}</p>
-          <p>{current.model.name} v{current.model.version} · Dataset sample {current.provenance.sample_id} · {timestamp(current.provenance.captured_at)}</p>
-          <p>Present: {current.available_modalities.join(", ")} · Missing: {current.missing_modalities.join(", ") || "none"}</p>
-          <p>Observed-view reconstruction error: {Object.entries(current.evidence).map(([k, v]) => `${k} ${v.toFixed(4)}`).join(" · ")}</p>
-          <p>Not a probability or root-cause conclusion. Below threshold does not mean healthy.</p>
-        </article>}
-        {detail.predictions.length > 0 && <details><summary>Saved prediction history ({detail.predictions.length})</summary><ul className="release-list">{detail.predictions.map(p => <li key={p.prediction_id}>{p.provenance.sample_id} · {p.outcome.replaceAll("_", " ")} · {p.score.toFixed(4)} · {p.available_modalities.join(", ")}<small>{timestamp(p.created_at)}</small></li>)}</ul></details>}
-      </div>
-    </div>
-    {error && <p role="alert" className="error-text">{error}</p>}
-    {result && <p role="status">{result}</p>}
-  </div>;
+function Twilight() {
+  return <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
+    <defs>
+      <linearGradient id="twilight" x2=".88" y2="1"><stop stopColor="#050d23"/><stop offset=".48" stopColor="#313457"/><stop offset=".76" stopColor="#634d6e"/><stop offset="1" stopColor="#25314c"/></linearGradient>
+      <radialGradient id="sunburst"><stop stopColor="#f39876" stopOpacity=".68"/><stop offset=".49" stopColor="#d67f90" stopOpacity=".32"/><stop offset="1" stopColor="#826894" stopOpacity="0"/></radialGradient>
+      <linearGradient id="cloudcolor" x2="0" y2="1"><stop stopColor="#7f709a"/><stop offset=".65" stopColor="#b686a3"/><stop offset="1" stopColor="#f2ab91"/></linearGradient>
+      <linearGradient id="buildingfog" x2=".15" y2="1"><stop stopColor="#514869"/><stop offset=".35" stopColor="#363650"/><stop offset="1" stopColor="#0b1829"/></linearGradient>
+      <filter id="cloudsoft" x="-25%" y="-90%" width="150%" height="280%"><feGaussianBlur stdDeviation="10"/></filter>
+      <filter id="buildingblur"><feGaussianBlur stdDeviation="2.7"/></filter>
+      <filter id="glare" x="-50%" y="-400%" width="200%" height="900%"><feGaussianBlur stdDeviation="6"/></filter>
+    </defs>
+    <rect width="1600" height="900" fill="url(#twilight)"/>
+    <ellipse cx="1430" cy="354" rx="695" ry="392" fill="url(#sunburst)"/>
+    <g fill="url(#cloudcolor)" filter="url(#cloudsoft)">
+      <path opacity=".39" d="M719 173c83-14 136-30 214-20 106 13 163 27 261 14 65-8 157-53 219-61 55-7 111 6 187 25v23c-83-11-141-8-231 15-117 30-214 44-302 30-135-22-224-24-348-1z"/>
+      <path opacity=".62" d="M813 298c90-12 165-9 226-21 85-15 122-56 218-63 51-4 103 5 152 3 79-4 130-24 191-47v48c-73 21-139 35-195 34-100-2-167 23-229 47-92 35-228 37-363 23z"/>
+      <path opacity=".5" d="M1054 377c106-17 160-31 226-30 72 1 121-20 189-39 48-14 86-13 131-15v35c-78 0-139 35-212 48-99 18-205 13-334 20z"/>
+      <path opacity=".27" d="M107 303c117-25 195-20 274-29 109-13 187-54 300-38 45 7 73 17 117 19-104 7-165 30-237 37-168 18-309 12-454 31z"/>
+    </g>
+    <path d="M820 456c140-24 239-7 333-35s207-37 447-41" fill="none" stroke="#e59681" strokeWidth="8" opacity=".42" filter="url(#glare)"/>
+    <g transform="translate(860 217)" opacity=".59" filter="url(#buildingblur)">
+      <path d="M0 412V152h52v-23h200v23h39V85h28V69h64V48h108v21h62v18h34v71h101v-23h56v-13h77v290z" fill="url(#buildingfog)" stroke="#a18390" strokeOpacity=".45" strokeWidth="2"/>
+      <path d="M298 108h289M0 226h291m294 12h236M303 283h283" stroke="#dfab9c" strokeOpacity=".4" strokeWidth="4"/>
+      <text x="440" y="143" textAnchor="middle" fill="#f6cbab" fontFamily="Arial,sans-serif" fontSize="34" fontWeight="800" letterSpacing="9">KNIT</text>
+      {Array.from({ length: 65 }, (_, i) => <rect key={i} x={16 + (i % 13) * 62} y={177 + Math.floor(i / 13) * 41} width="29" height="17" rx="2" fill={i % 7 === 0 ? "#f2a77f" : "#111a2e"} opacity={i % 7 === 0 ? ".6" : ".74"}/>)}
+    </g>
+    <path fill="#132236" opacity=".65" d="M0 541c100 29 149-6 233 19 117 34 259 5 343 33 111 36 212-4 338 9 152 16 326-41 686-28v326H0z"/>
+  </svg>;
 }

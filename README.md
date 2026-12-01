@@ -10,7 +10,7 @@ With Docker Engine and Docker Compose v2:
 docker compose up --build --wait --wait-timeout 120
 ```
 
-Open <http://localhost:3000>. API: [health](http://localhost:8000/health), [readiness](http://localhost:8000/ready), [development docs](http://localhost:8000/docs). Everything published is bound to loopback. Use [the deployment runbook](docs/deployment.md) for alternate ports, configuration, migrations, and rollback. Do not enter real student or network data.
+Open <http://localhost:3000> for the landing page or <http://localhost:3000/dashboard> for incident review. API: [health](http://localhost:8000/health), [readiness](http://localhost:8000/ready), [development docs](http://localhost:8000/docs). Everything published is bound to loopback. Use [the deployment runbook](docs/deployment.md) for alternate ports, configuration, migrations, and rollback. Do not enter real student or network data.
 
 ## Study and portfolio
 
