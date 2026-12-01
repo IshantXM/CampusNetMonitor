@@ -1,5 +1,11 @@
 # Design Specification
 
+## Release landing page
+
+- `/` uses the supplied twilight design reference with a light-green, dark-green and emerald UI. `docs/prepare_landing_art.py` extracts the campus scene as a small WebP and recolors the link lights. The typography, menus and buttons are implemented in HTML and stay usable on narrow screens.
+- **View Dashboard** opens the existing incident workspace at `/dashboard`. The landing-page styles are scoped to `/`; the incident workspace and API behavior are unchanged by the artwork update.
+- Dashboard links lead to the incident, topology and research-model sections. The landing omits metric cards, labels the online indicator as simulated in its dropdown, and does not claim institutional endorsement.
+
 Status: draft | Owner: [name] | Related requirements: [REQ IDs]
 
 ## Experience principles

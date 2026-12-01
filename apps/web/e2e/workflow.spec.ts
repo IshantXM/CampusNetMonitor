@@ -6,9 +6,12 @@ test("landing is a responsive, clearly labeled demo with working navigation", as
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/");
   await expect(page).toHaveTitle(/Campus Net Monitor/);
+  await expect(page.getByRole("banner")).toHaveCSS("display", "grid");
   await expect(page.getByRole("heading", { level: 1, name: "Campus Net Monitor" })).toBeVisible();
-  await expect(page.getByText(/not live campus measurements/)).toBeVisible();
-  const illustration = page.getByRole("img", { name: /isometric illustration/i });
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  await expect(page.getByText("Reliable & Scalable", { exact: true })).toBeInViewport();
+  await expect(page.getByText(/active devices|network uptime|avg latency/i)).toHaveCount(0);
+  const illustration = page.getByRole("img", { name: /glowing emerald Wi-Fi links/i });
   await expect(illustration).toBeVisible();
   await expect(illustration).toHaveJSProperty("naturalWidth", 1086);
   if (process.env.LANDING_SCREENSHOT) await page.screenshot({ path: process.env.LANDING_SCREENSHOT });

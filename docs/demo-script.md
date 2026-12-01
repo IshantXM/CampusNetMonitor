@@ -1,6 +1,6 @@
 # Demo walkthrough
 
-1. Open the landing page and click **View Dashboard**. Point out the synthetic campus and separate archived research data. The topology and landing metrics are illustrative, not a network monitoring feed.
+1. Open the landing page and click **View Dashboard**. Point out the synthetic campus and separate archived research data. The topology is illustrative, not a network monitoring feed.
 2. Submit a fictional library complaint, then open the resulting incident. A matching report during the configured UTC bucket shares the incident. Review its report example and timeline.
 3. Acknowledge or advance the incident and add a fictional technician note. Explain that the actions are manual, not model-driven.
 4. Select the documented-event sample. Turn off traffic and run inference. Inspect present/missing views, reconstruction error, threshold, release version and dataset capture time. Reveal saved prediction history. If the result is below threshold, explain what the threshold missed rather than choosing a different sample to make it look better.

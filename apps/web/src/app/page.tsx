@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, Clock3, Cloud, Monitor, Network,
-  Play, ShieldCheck, Signal, UserRound, Wifi, Zap } from "lucide-react";
-import styles from "./landing.module.css";
+import { ArrowRight, BarChart3, ChevronDown, Cloud, Network, Play, ShieldCheck, Signal, UserRound, Zap } from "lucide-react";
+import "./landing.css";
 
 export const metadata: Metadata = {
   title: "Campus Net Monitor · Every connection. One clear view.",
@@ -15,12 +14,6 @@ const menu = [
   ["Devices", "/dashboard#topology"], ["About", "#about"],
 ];
 
-const stats = [
-  { icon: Monitor, value: "5.2K+", label: "Active Devices", change: "12%", up: true },
-  { icon: Wifi, value: "99.9%", label: "Network Uptime", change: "0.1%", up: true },
-  { icon: Clock3, value: "12ms", label: "Avg Latency", change: "18%", up: false },
-];
-
 const features = [
   { icon: ShieldCheck, label: "KNIT Sultanpur", text: "Campus-inspired demo" },
   { icon: Network, label: "Smart Monitoring", text: "Campus topology" },
@@ -30,56 +23,47 @@ const features = [
 ];
 
 export default function Landing() {
-  return <div className={styles.landing}>
-    <div className={styles.sky} aria-hidden="true"><Twilight/></div>
-    <div className={styles.shell}>
-      <header className={styles.header}>
-        <Link className={styles.logo} href="/" aria-label="Campus Net Monitor home"><Signal size={30} aria-hidden="true"/><span>Campus Net <b>Monitor</b></span></Link>
-        <nav className={styles.menu} aria-label="Primary navigation">
+  return <div className="cnm-landing">
+    <div className="sky" aria-hidden="true"><Twilight/></div>
+    <div className="shell">
+      <header className="header">
+        <Link className="logo" href="/" aria-label="Campus Net Monitor home"><Signal size={30} aria-hidden="true"/><span>Campus Net <b>Monitor</b></span></Link>
+        <nav className="menu" aria-label="Primary navigation">
           {menu.map(([label, href]) => <Link key={label} href={href} aria-current={label === "Home" ? "page" : undefined}>{label}</Link>)}
         </nav>
-        <div className={styles.headerActions}>
-          <details className={styles.dropdown}>
-            <summary className={styles.status}><span className={styles.dot}/>Network Online<ChevronDown size={14} aria-hidden="true"/></summary>
-            <div className={styles.popover}><strong>Simulated network status</strong><p>This indicator is illustrative. No campus equipment or live telemetry is connected.</p></div>
+        <div className="headerActions">
+          <details className="dropdown">
+            <summary className="networkStatus"><span className="dot"/>Network Online<ChevronDown size={14} aria-hidden="true"/></summary>
+            <div className="popover"><strong>Simulated network status</strong><p>This indicator is illustrative. No campus equipment or live telemetry is connected.</p></div>
           </details>
-          <details className={styles.dropdown}>
-            <summary className={styles.avatar} aria-label="Demo profile"><UserRound size={19} aria-hidden="true"/></summary>
-            <div className={styles.popover}><strong>Demo visitor</strong><p>Explore the private demo without signing in.</p><Link href="/dashboard">Open dashboard <ArrowRight size={14}/></Link></div>
+          <details className="dropdown">
+            <summary className="profileAvatar" aria-label="Demo profile"><UserRound size={19} aria-hidden="true"/></summary>
+            <div className="popover"><strong>Demo visitor</strong><p>Explore the private demo without signing in.</p><Link href="/dashboard">Open dashboard <ArrowRight size={14}/></Link></div>
           </details>
         </div>
       </header>
-      <main className={styles.main}>
-        <section className={styles.hero} aria-labelledby="landing-title">
-          <div className={styles.intro}>
-            <div className={styles.eyebrow}><span className={styles.dot}/> Real-Time Campus Network Monitor <span className={styles.badgeLabel}>DEMO</span></div>
+      <main className="main">
+        <section className="hero" aria-labelledby="landing-title">
+          <div className="intro">
+            <div className="heroBadge"><span className="dot"/> Real-Time Campus Network Monitor <span className="badgeLabel">DEMO</span></div>
             <h1 id="landing-title">Campus Net <span>Monitor</span></h1>
-            <p className={styles.tagline}>Every connection. One clear view.</p>
-            <p className={styles.description}>Monitor, analyze, and manage your campus network with real-time insights and intelligent alerts.</p>
-            <div className={styles.buttons}>
-              <Link href="/dashboard" className={styles.primary}><Signal size={20} aria-hidden="true"/> View Dashboard <ArrowRight size={18} aria-hidden="true"/></Link>
-              <a href="#about" className={styles.secondary}><Play size={15} fill="currentColor" aria-hidden="true"/> Learn More</a>
+            <p className="tagline">Every connection. One clear view.</p>
+            <p className="description">Monitor, analyze, and manage your campus network with real-time insights and intelligent alerts.</p>
+            <div className="buttons">
+              <Link href="/dashboard" className="primary"><Signal size={20} aria-hidden="true"/> View Dashboard <ArrowRight size={18} aria-hidden="true"/></Link>
+              <a href="#about" className="secondary"><Play size={15} fill="currentColor" aria-hidden="true"/> Learn More</a>
             </div>
           </div>
-          <figure className={styles.visual}>
+          <figure className="visual">
             <Image src="/campus-twilight.webp" width={1086} height={744} unoptimized fetchPriority="high"
-              alt="Isometric illustration of a university campus at twilight with glowing blue Wi-Fi links"/>
-            <figcaption><span className={styles.dot}/> CAMPUS DIGITAL MODEL <i/> ILLUSTRATIVE TOPOLOGY</figcaption>
+              alt="Isometric illustration of a university campus at twilight with glowing emerald Wi-Fi links"/>
+            <figcaption><span className="dot"/> CAMPUS DIGITAL MODEL <i/> ILLUSTRATIVE TOPOLOGY</figcaption>
           </figure>
-          <section className={styles.stats} aria-label="Simulated network statistics">
-            {stats.map(({ icon: Icon, label, value, change, up }) => <div key={label} className={styles.stat}>
-              <div className={styles.statTop}><span className={styles.statIcon}><Icon size={22} aria-hidden="true"/></span></div>
-              <strong>{value}</strong><span className={styles.statLabel}>{label}</span>
-              <span className={up ? styles.up : styles.down} aria-label={`${up ? "up" : "down"} ${change}`}>
-                {up ? <ArrowUpRight size={13} aria-hidden="true"/> : <ArrowDownRight size={13} aria-hidden="true"/>}{change}</span>
-            </div>)}
-            <small>Illustrative metrics · not live campus measurements</small>
-          </section>
         </section>
       </main>
-      <footer id="about" className={styles.footer} tabIndex={-1}>
-        <div className={styles.features}>{features.map(({ icon: Icon, label, text }) => <div key={label} className={styles.feature}>
-          <span className={styles.featureIcon}><Icon size={21} aria-hidden="true"/></span><div><strong>{label}</strong><small>{text}</small></div>
+      <footer id="about" className="landingFooter" tabIndex={-1}>
+        <div className="features">{features.map(({ icon: Icon, label, text }) => <div key={label} className="feature">
+          <span className="featureIcon"><Icon size={21} aria-hidden="true"/></span><div><strong>{label}</strong><small>{text}</small></div>
         </div>)}</div>
         <p>An applied ML research demo. The campus scene is inspired by KNIT Sultanpur; it does not imply institutional affiliation or endorsement.</p>
       </footer>
@@ -90,7 +74,7 @@ export default function Landing() {
 function Twilight() {
   return <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
     <defs>
-      <linearGradient id="twilight" x2=".88" y2="1"><stop stopColor="#050d23"/><stop offset=".48" stopColor="#313457"/><stop offset=".76" stopColor="#634d6e"/><stop offset="1" stopColor="#25314c"/></linearGradient>
+      <linearGradient id="twilight" x2=".88" y2="1"><stop stopColor="#071610"/><stop offset=".48" stopColor="#273f38"/><stop offset=".76" stopColor="#634d6e"/><stop offset="1" stopColor="#26382d"/></linearGradient>
       <radialGradient id="sunburst"><stop stopColor="#f39876" stopOpacity=".68"/><stop offset=".49" stopColor="#d67f90" stopOpacity=".32"/><stop offset="1" stopColor="#826894" stopOpacity="0"/></radialGradient>
       <linearGradient id="cloudcolor" x2="0" y2="1"><stop stopColor="#7f709a"/><stop offset=".65" stopColor="#b686a3"/><stop offset="1" stopColor="#f2ab91"/></linearGradient>
       <filter id="cloudsoft" x="-25%" y="-90%" width="150%" height="280%"><feGaussianBlur stdDeviation="10"/></filter>
@@ -105,6 +89,6 @@ function Twilight() {
       <path opacity=".27" d="M107 303c117-25 195-20 274-29 109-13 187-54 300-38 45 7 73 17 117 19-104 7-165 30-237 37-168 18-309 12-454 31z"/>
     </g>
     <path d="M820 456c140-24 239-7 333-35s207-37 447-41" fill="none" stroke="#e59681" strokeWidth="8" opacity=".42" filter="url(#glare)"/>
-    <path fill="#132236" opacity=".65" d="M0 541c100 29 149-6 233 19 117 34 259 5 343 33 111 36 212-4 338 9 152 16 326-41 686-28v326H0z"/>
+    <path fill="#132a21" opacity=".65" d="M0 541c100 29 149-6 233 19 117 34 259 5 343 33 111 36 212-4 338 9 152 16 326-41 686-28v326H0z"/>
   </svg>;
 }
