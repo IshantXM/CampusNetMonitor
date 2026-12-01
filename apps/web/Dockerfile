@@ -3,7 +3,7 @@ FROM node:24.14.0-alpine AS deps
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=campusnet-pnpm,target=/pnpm/store \
-    corepack enable && pnpm install --frozen-lockfile --store-dir=/pnpm/store --config.fetchTimeout=300000 --config.networkConcurrency=8
+    corepack enable && pnpm install --frozen-lockfile --prefer-offline --store-dir=/pnpm/store
 FROM node:24.14.0-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules

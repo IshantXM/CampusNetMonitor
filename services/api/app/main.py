@@ -252,8 +252,9 @@ def create_app(database_url=None, model_path=None):
 
     @asynccontextmanager
     async def lifespan(app):
-        default_dir = Path(__file__).resolve().parents[3] / "artifacts"
-        artifact = model_path or Path(os.getenv("MODEL_DIR", str(default_dir))) / "mesh-model.json"
+        configured_dir = os.getenv("MODEL_DIR")
+        model_dir = Path(configured_dir) if configured_dir else Path(__file__).resolve().parents[3] / "artifacts"
+        artifact = model_path or model_dir / "mesh-model.json"
         app.state.model = MeshModel(artifact, os.getenv("MODEL_VERSION", "1.0.0"))
         model = app.state.model
         with session_factory() as db:
