@@ -1,0 +1,7 @@
+# Data card: GuifiSants scalar telemetry
+
+Cerdà-Alabern & Iuhasz (2023), [10.1016/j.dib.2023.109342](https://doi.org/10.1016/j.dib.2023.109342), [Dataverse release 1.2](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/NKTFZM&version=1.2), CC0 1.0 listing. The scalar file has 7,931 timestamped captures and 2,387 source features. The release scored 24 aggregated features derived from 750 raw columns; 4.62% of selected node-level cells were null, but none of the 24 capture-level aggregate columns had gaps. No duplicate aggregate rows or unusable views were observed. The only event reference is the authors' gateway failure interval (2021-04-14 02:00–17:50 UTC inclusive, 122 test captures). Other captures have no independent ground-truth health labels.
+
+Splits: 5,273 train, 1,459 validation, 1,162 test and 37 observed embargo captures. All node measurements at a time stay together. Aggregates discard node identities and explicit responder counts. Missing nodes can nevertheless shift aggregate distributions; the study does not prove independence from node availability. There is a single network, one event and no campus sampling. The data come from the published research archive, not the synthetic complaints or topology. Do not treat 122 sequential captures as independent incidents.
+
+The original WITNESS dataset was not used because its author-linked GitHub location returned 404 and usable licensing/capture metadata could not be validated. This release is not a benchmark reproduction or a fault-type classifier.

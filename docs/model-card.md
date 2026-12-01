@@ -1,0 +1,8 @@
+# Model card: Mesh reconstruction monitor v1.0.0
+
+- **Intended use:** controlled incident-review demo, using only two protocol-fixed archived GuifiSants captures. No live campus inputs, network changes, fault-class prediction or verified root cause.
+- **Model:** one eight-unit tanh layer, linear outputs and per-view presence flags. The dropout variant corrupts the augmented copy of complete training inputs and reconstructs all targets. NumPy serves a read-only JSON artifact; there is no arbitrary model upload or pickle loading.
+- **Provenance:** archived captures from Dataverse DOI `10.7910/DVN/NKTFZM`; `mesh-event` is the first held-out event capture and `mesh-comparison` the first held-out capture outside the event, not a verified healthy control. See `artifacts/mesh-study/config.json` and `split.csv`.
+- **Operating point:** one threshold per input mask, estimated at the validation 99th percentile. Scores are observed-feature mean squared reconstruction errors, not calibrated probabilities or comparable magnitudes across different masks. Contributions identify reconstruction error, not causal evidence.
+- **Results:** full-view mean AP across three seeds: 0.705 standard, 0.693 dropout. Dropout improves mean AP in four masks and worsens it in three. The fixed seed-17 dropout model flagged 16/122 event captures and 14/1,040 outside-window captures with all views. Outside-window alerts may be valid anomalies; low recall at this threshold rules out using this model for unattended alerting.
+- **Failure behavior:** no available views, duplicate views, unknown samples and unavailable inference do not produce a saved score. The API checks version on load and stores the artifact SHA-256 with predictions.
