@@ -1,0 +1,48 @@
+import { expect, test } from "@playwright/test";
+
+const pauseForRecording = process.env.RECORD_DEMO === "1" ? 1700 : 0;
+
+test("report, review, record a note, and score archived telemetry", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Campus incident review" })).toBeVisible();
+  await expect(page.getByText("Two separate data sources")).toBeVisible();
+  if (pauseForRecording) await page.waitForTimeout(pauseForRecording);
+  await page.getByRole("link", { name: "New demo report" }).click();
+  await page.getByLabel("Location").selectOption("library-1");
+  const complaint = `Fictional lab report: slow Wi-Fi at the library demo desk (${Date.now()}).`;
+  await page.getByLabel("Fictional complaint").fill(complaint);
+  if (pauseForRecording) await page.waitForTimeout(pauseForRecording);
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(page.getByText(complaint)).toBeVisible();
+  const next = page.getByRole("button", { name: /Move to/ });
+  // A prior smoke may have already moved today's grouped synthetic incident.
+  const target = (await next.allTextContents())[0]?.replace("Move to ", "");
+  if (target) {
+    await next.click();
+    await expect(page.getByText(new RegExp(`→ ${target}`)).first()).toBeVisible();
+  }
+  await page.getByLabel("Technician note").fill("Checked synthetic incident; no campus equipment connected.");
+  await page.getByRole("button", { name: "Add note" }).click();
+  await expect(page.getByText("Checked synthetic incident; no campus equipment connected.").first()).toBeVisible();
+  await page.getByRole("checkbox", { name: "traffic" }).uncheck();
+  await page.getByRole("button", { name: "Run inference" }).click();
+  const result = page.getByRole("article", { name: "Latest research prediction" });
+  await expect(result.getByText(/Missing: traffic/)).toBeVisible();
+  await expect(result.getByText(/Dataset sample mesh-event/)).toBeVisible();
+  await expect(result.getByText(/Not a probability/)).toBeVisible();
+  if (pauseForRecording) { await result.scrollIntoViewIfNeeded(); await page.waitForTimeout(pauseForRecording * 2); }
+  expect(errors).toEqual([]);
+});
+
+test("mobile layout and keyboard skip link", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await expect(page.getByRole("button", { name: "Submit report" })).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

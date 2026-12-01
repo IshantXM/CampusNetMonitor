@@ -1,0 +1,14 @@
+**
+!pyproject.toml
+!uv.lock
+!services/
+!services/api/
+!services/api/app/
+!services/api/app/*.py
+!services/api/migrations/
+!services/api/migrations/*.py
+!services/api/migrations/versions/
+!services/api/migrations/versions/*.py
+!services/api/alembic.ini
+!artifacts/
+!artifacts/mesh-model.json

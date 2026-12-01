@@ -1,0 +1,27 @@
+export type Status = "open" | "acknowledged" | "investigating" | "resolved" | "closed";
+export type Location = { id: string; building: string; floor: string };
+export type Incident = { id: string; title: string; building: string; floor: string; category: string; severity: string;
+  status: Status; next_status: Status | null; reports: number; created_at: string; is_demo: true };
+export type Report = { id: string; incident_id: string; location_id: string; category: string; description: string; created_at: string };
+export type TimelineEvent = { id: string; kind: string; note: string; created_at: string };
+export type Sample = { id: string; captured_at: string; documented_event: boolean };
+export type Model = { name: string; version: string; task: string; dataset: string; source_doi: string;
+  modalities: string[]; samples: Sample[]; limitations: string[] };
+export type Prediction = { prediction_id: string; created_at: string; model: { name: string; version: string };
+  outcome: string; score: number; threshold: number; available_modalities: string[]; missing_modalities: string[];
+  evidence: Record<string, number>; limitations: string[];
+  provenance: { dataset: string; sample_id: string; captured_at: string; source_doi: string; documented_event: boolean } };
+export type Detail = Incident & { report_examples: Report[]; events: TimelineEvent[]; predictions: Prediction[] };
+export type Summary = { active_incidents: number; total_reports: number;
+  topology: { root: string; locations: Location[]; is_demo: true } };
+
+export async function api<T>(path: string, payload?: object, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(`/api/v1/${path}`, { cache: "no-store", signal,
+    ...(payload ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) } : {}) });
+  if (!response.ok) {
+    const value = await response.json().catch(() => null);
+    const id = response.headers.get("x-request-id");
+    throw new Error(`${value?.detail ?? "Unable to complete request"}${id ? ` (request ${id})` : ""}`);
+  }
+  return response.json();
+}
