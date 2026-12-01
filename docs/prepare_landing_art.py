@@ -17,7 +17,8 @@ def main():
     x0, y0, x1, y1 = 586, 96, 1672, 840
     image = original.crop((x0, y0, x1, y1))
     x, y = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1))
-    edge = np.interp(y, [96, 160, 398, 460, 550, 620, 663, 813, 840], [664, 660, 731, 637, 603, 589, 779, 779, 779])
+    edge = np.interp(y, [96, 160, 202, 405, 455, 480, 550, 620, 663, 840],
+                     [664, 660, 739, 739, 657, 623, 603, 589, 779, 779])
     left = np.clip((x - edge) / 115, 0, 1)
     top = np.clip((y - y0) / 35, 0, 1)
     bottom = np.clip((y1 - y) / 75, 0, 1)
