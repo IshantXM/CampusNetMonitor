@@ -10,13 +10,14 @@ With Docker Engine and Docker Compose v2:
 docker compose up --build --wait --wait-timeout 120
 ```
 
-Open <http://localhost:3000> for the landing page or <http://localhost:3000/dashboard> for incident review. API: [health](http://localhost:8000/health), [readiness](http://localhost:8000/ready), [development docs](http://localhost:8000/docs). Everything published is bound to loopback. Use [the deployment runbook](docs/deployment.md) for alternate ports, configuration, migrations, and rollback. Do not enter real student or network data.
+Open <http://localhost:3000> for the landing page or <http://localhost:3000/dashboard> for incident review. **Analytics** opens held-out results for the active model. API: [health](http://localhost:8000/health), [readiness](http://localhost:8000/ready), [development docs](http://localhost:8000/docs). Everything published is bound to loopback. Use [the deployment runbook](docs/deployment.md) for alternate ports, configuration, migrations, and rollback. Do not enter real student or network data.
 
 ## Study and portfolio
 
 The WITNESS link returned 404, so the study took the [documented plan fallback](docs/research-protocol.md) using licensed GuifiSants data and a documented gateway outage. This is **unsupervised event-window anomaly detection**, not multi-class fault diagnosis. Modality dropout improved mean AP in four of seven masks. With all views, average precision was **0.705 standard vs. 0.693 dropout**; the fixed dropout model flagged only **16 of 122** event-window captures at the validation-derived threshold. See the [model card](docs/model-card.md) for interpretation.
 
 - [25-page report](docs/deliverables/campusnetmirror-report.pdf) · [11-slide presentation](docs/deliverables/campusnetmirror-slides.pdf) · [demo video](docs/deliverables/demo-walkthrough.mp4) · [walkthrough script](docs/demo-script.md)
+- [16:9 landing page preview](docs/deliverables/landing-16x9.png)
 - [Data acquisition](data/README.md) · [data card](docs/data-card.md) · [saved runs](artifacts/mesh-study/) · [robustness plot](artifacts/mesh-study/robustness.png)
 - [API contract and schema](docs/api.md) · [release verification](BRAIN.md/TASKS.md)
 

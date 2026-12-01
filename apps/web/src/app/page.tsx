@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BarChart3, ChevronDown, Cloud, Network, Play, ShieldCheck, Signal, UserRound, Zap } from "lucide-react";
+import MobileMenu from "@/components/mobile-menu";
 import "./landing.css";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 const menu = [
   ["Home", "/"], ["Analytics", "/dashboard#model"], ["Alerts", "/dashboard#incident-centre"],
   ["Devices", "/dashboard#topology"], ["About", "#about"],
-];
+] as const;
 
 const features = [
   { icon: ShieldCheck, label: "KNIT Sultanpur", text: "Campus-inspired demo" },
@@ -31,6 +32,7 @@ export default function Landing() {
         <nav className="menu" aria-label="Primary navigation">
           {menu.map(([label, href]) => <Link key={label} href={href} aria-current={label === "Home" ? "page" : undefined}>{label}</Link>)}
         </nav>
+        <MobileMenu links={menu} className="landingMenu"/>
         <div className="headerActions">
           <details className="dropdown">
             <summary className="networkStatus"><span className="dot"/>Network Online<ChevronDown size={14} aria-hidden="true"/></summary>

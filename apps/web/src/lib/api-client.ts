@@ -7,6 +7,10 @@ export type TimelineEvent = { id: string; kind: string; note: string; created_at
 export type Sample = { id: string; captured_at: string; documented_event: boolean };
 export type Model = { name: string; version: string; task: string; dataset: string; source_doi: string;
   modalities: string[]; samples: Sample[]; limitations: string[] };
+export type EvaluationMethod = "constant" | "isolation_forest" | "standard" | "dropout";
+export type Evaluation = { model_version: string; test_captures: number; event_captures: number; deployed_seed: number;
+  paired_seeds: number[]; conditions: { views: string[]; methods: Record<EvaluationMethod, { mean_ap: number; sd_ap: number | null }>;
+    event_alerts: number; outside_alerts: number }[] };
 export type Prediction = { prediction_id: string; created_at: string; model: { name: string; version: string };
   outcome: string; score: number; threshold: number; available_modalities: string[]; missing_modalities: string[];
   evidence: Record<string, number>; limitations: string[];

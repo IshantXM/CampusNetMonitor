@@ -24,6 +24,8 @@ def main():
     strength *= np.clip((saturation - 65) / 36, 0, 1) * np.clip((value - 88) / 40, 0, 1)
     strength *= np.clip((y - 325) / 65, 0, 1)
     hsv[..., 0] = hue * (1 - strength) + 108 * strength
+    hsv[..., 1] = saturation * (1 - .16 * strength)
+    hsv[..., 2] = value * (1 - .10 * strength)
     image = Image.fromarray(np.round(hsv).astype(np.uint8), mode="HSV").convert("RGBA")
     edge = np.interp(y, [96, 160, 202, 405, 455, 480, 550, 620, 663, 840],
                      [664, 660, 739, 739, 657, 623, 603, 589, 779, 779])

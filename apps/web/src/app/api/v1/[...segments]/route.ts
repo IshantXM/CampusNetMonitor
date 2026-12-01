@@ -1,4 +1,4 @@
-const getRoutes = /^(dashboard\/summary|incidents(?:\/[\w-]+)?|models\/active|reports\/[\w-]+)$/;
+const getRoutes = /^(dashboard\/summary|incidents(?:\/[\w-]+)?|models\/active(?:\/evaluation)?|reports\/[\w-]+)$/;
 const postRoutes = /^(reports|diagnoses|incidents\/[\w-]+\/(status|notes))$/;
 
 async function proxy(request: Request, context: { params: Promise<{ segments: string[] }> }) {

@@ -14,7 +14,7 @@ test("landing is a responsive, clearly labeled demo with working navigation", as
   const illustration = page.getByRole("img", { name: /glowing emerald Wi-Fi links/i });
   await expect(illustration).toBeVisible();
   await expect(illustration).toHaveJSProperty("naturalWidth", 1086);
-  if (process.env.LANDING_SCREENSHOT) await page.screenshot({ path: process.env.LANDING_SCREENSHOT });
+  if (process.env.LANDING_SCREENSHOT) await page.screenshot({ path: process.env.LANDING_SCREENSHOT, animations: "disabled" });
   await page.getByText("Network Online", { exact: true }).click();
   await expect(page.getByText("Simulated network status")).toBeVisible();
   await page.getByRole("link", { name: "Learn More" }).click();
@@ -23,6 +23,39 @@ test("landing is a responsive, clearly labeled demo with working navigation", as
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.getByRole("link", { name: "View Dashboard" }).click();
   await expect(page.getByRole("heading", { name: "Campus incident review" })).toBeVisible();
+});
+
+test("burger links reach each section and reduced motion disables fades", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [label, location, target] of [
+    ["Home", "/", "Campus Net Monitor"], ["Analytics", "/dashboard#model", "Research model"],
+    ["Alerts", "/dashboard#incident-centre", "Incident centre"], ["Devices", "/dashboard#topology", "Campus topology"],
+    ["About", "/#about", ""],
+  ]) {
+    await page.goto("/");
+    await expect(page.locator(".route-frame")).toHaveCSS("animation-name", "none");
+    await page.getByLabel("Open navigation").click();
+    const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+    await nav.getByRole("link", { name: label, exact: true }).click();
+    await expect(page).toHaveURL(url => url.pathname + url.hash === location);
+    if (target) await expect(page.getByRole("heading", { name: target, exact: true })).toBeVisible();
+    else await expect(page.locator("#about")).toBeInViewport();
+    await expect(nav).not.toBeVisible();
+  }
+  await page.goto("/dashboard");
+  await expect(page.locator("header").getByText("RESEARCH DEMO", { exact: true })).toHaveCount(0);
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  for (const [label, hash] of [["Overview", "overview"], ["Alerts", "incident-centre"], ["Devices", "topology"], ["Analytics", "model"], ["New demo report", "new-report"]]) {
+    await page.getByLabel("Open navigation").click();
+    await nav.getByRole("link", { name: label, exact: true }).click();
+    await expect(page).toHaveURL(url => url.hash === `#${hash}`);
+    await expect(nav).not.toBeVisible();
+  }
+  await expect(page.getByRole("table", { name: /mean average precision/i }).getByRole("row")).toHaveCount(8);
+  await page.getByLabel("Open navigation").click();
+  await nav.getByRole("link", { name: "Home" }).click();
+  await expect(page).toHaveURL(url => url.pathname + url.hash === "/");
 });
 
 test("report, review, record a note, and score archived telemetry", async ({ page }) => {

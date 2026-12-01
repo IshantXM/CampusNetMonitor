@@ -6,11 +6,16 @@ import { Activity, Building2, Cpu, FilePlus2, Map, Wifi } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { api, type Detail, type Incident, type Model, type Prediction, type Report, type Status, type Summary } from "@/lib/api-client";
+import MobileMenu from "@/components/mobile-menu";
+import { api, type Detail, type Evaluation, type EvaluationMethod, type Incident, type Model, type Prediction, type Report, type Status, type Summary } from "@/lib/api-client";
 
 const statuses: Status[] = ["open", "acknowledged", "investigating", "resolved", "closed"];
 const categories = { slow_network: "Slow network", cannot_connect: "Cannot connect", weak_signal: "Weak signal", disconnects: "Frequent disconnects" };
 const PAGE_SIZE = 25;
+const dashboardLinks = [["Home", "/"], ["Overview", "#overview"], ["Alerts", "#incident-centre"],
+  ["Devices", "#topology"], ["Analytics", "#model"], ["New demo report", "#new-report"]] as const;
+const methods: readonly (readonly [EvaluationMethod, string])[] = [["constant", "Constant"],
+  ["isolation_forest", "Isolation Forest"], ["standard", "Standard AE"], ["dropout", "Dropout AE"]];
 const errorText = (error: unknown) => error instanceof Error ? error.message : "Unable to complete request";
 const timestamp = (value: string) => new Date(value).toISOString().replace("T", " ").slice(0, 16) + " UTC";
 
@@ -88,7 +93,7 @@ export default function Dashboard() {
       <div className="sidebar-bottom"><div className="demo-note"><div className="demo-dot"/><div><b>Demo environment</b><span>No live campus connection</span></div></div></div>
     </aside>
     <main id="overview" className="main-area" tabIndex={-1}>
-      <header className="topbar"><div className="breadcrumb">Synthetic campus <span>/</span> <b>Operations</b></div><span className="live-label">RESEARCH DEMO</span></header>
+      <header className="topbar"><div className="breadcrumb">Synthetic campus <span>/</span> <b>Operations</b></div><MobileMenu links={dashboardLinks} className="dashboard-menu"/></header>
       <div className="page-content release-page">
         <section className="page-heading"><div><div className="eyebrow">NETWORK OPERATIONS WORKSPACE</div><h1>Campus incident review</h1><p>Review synthetic reports and test an advisory model with archived research telemetry.</p></div></section>
         <div className="demo-banner"><div><b>Two separate data sources</b><span>The campus, topology and reports are synthetic. The approved GuifiSants telemetry samples were measured elsewhere and are not evidence about these campus incidents.</span></div></div>
@@ -135,12 +140,43 @@ export default function Dashboard() {
             </div>
           </section>
         </div>
-        <section className="release-panel" id="model"><h2>Research model</h2>{model && <><h3>{model.name} · v{model.version}</h3><p>Unsupervised anomaly detection · <a className="text-button" href={`https://doi.org/${model.source_doi}`}>{model.dataset}</a></p><ul>{model.limitations.map(item => <li key={item}>{item}</li>)}</ul></>}</section>
+        <section className="release-panel" id="model"><h2>Research model</h2>{model && <><h3>{model.name} · v{model.version}</h3><p>Unsupervised anomaly detection · <a className="text-button" href={`https://doi.org/${model.source_doi}`}>{model.dataset}</a></p><ul>{model.limitations.map(item => <li key={item}>{item}</li>)}</ul><ModelEvaluation key={model.version}/></>}</section>
         <footer className="footer">CampusNetMirror · Applied ML research prototype · no automated network actions</footer>
       </div>
     </main>
     {notice && <div className="toast" role="status">{notice}<button type="button" onClick={() => setNotice("")} aria-label="Dismiss message">×</button></div>}
   </div>;
+}
+
+function ModelEvaluation() {
+  const [evaluation, setEvaluation] = useState<Evaluation>();
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    api<Evaluation>("models/active/evaluation", undefined, controller.signal).then(result => {
+      if (!controller.signal.aborted) setEvaluation(result);
+    }).catch(e => { if (!controller.signal.aborted) setError(errorText(e)); });
+    return () => controller.abort();
+  }, [retry]);
+  if (error) return <p role="alert" className="error-text">{error} <button className="text-button" onClick={() => { setError(""); setRetry(x => x + 1); }}>Retry evaluation</button></p>;
+  if (!evaluation) return <p role="status">Loading held-out evaluation…</p>;
+  return <details className="evaluation-details" open>
+    <summary>Held-out model evaluation</summary>
+    <p>{evaluation.test_captures.toLocaleString()} archived test captures; {evaluation.event_captures} during the documented event. All rows reuse that same held-out set.</p>
+    <div className="table-wrap" tabIndex={0} role="region" aria-label="Held-out average precision by telemetry condition">
+      <table>
+        <caption>Mean average precision (standard deviation where applicable)</caption>
+        <thead><tr><th scope="col">Telemetry available</th>{methods.map(([id, label]) => <th scope="col" key={id}>{label}</th>)}<th scope="col">Event alerts</th><th scope="col">Outside-window alerts</th></tr></thead>
+        <tbody>{evaluation.conditions.map(row => <tr key={row.views.join("+")}>
+          <th scope="row">{row.views.join(" + ")}</th>
+          {methods.map(([id]) => <td key={id}>{row.methods[id].mean_ap.toFixed(3)}{row.methods[id].sd_ap !== null && ` ± ${row.methods[id].sd_ap.toFixed(3)}`}</td>)}
+          <td>{row.event_alerts} / {evaluation.event_captures}</td><td>{row.outside_alerts} / {evaluation.test_captures - evaluation.event_captures}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <p>Alerts use the validation threshold for deployed seed {evaluation.deployed_seed}. Outside-window alerts are not verified false positives; one event does not establish operational reliability.</p>
+  </details>;
 }
 
 function Inspector({ detail, model, refresh }: { detail: Detail; model?: Model; refresh: () => void }) {
