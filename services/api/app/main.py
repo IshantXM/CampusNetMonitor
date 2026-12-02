@@ -76,23 +76,26 @@ def seed(db):
     for i, (key, building, floor) in enumerate(LOCATIONS):
         if db.get(Location, key):
             continue
-        category, title, severity = (
-            ("disconnects", "Intermittent Wi-Fi in Engineering Block", "high"),
-            ("slow_network", "Slow connection near the library", "medium"),
-            ("cannot_connect", "Cannot connect in the Student Centre", "high"),
-            ("weak_signal", "Weak coverage in the Lab Wing", "low"),
+        category, title, severity, status = (
+            ("disconnects", "Intermittent Wi-Fi in Engineering Block", "high", "open"),
+            ("slow_network", "Slow connection near the library", "medium", "investigating"),
+            ("cannot_connect", "Cannot connect in the Student Centre", "high", "open"),
+            ("weak_signal", "Weak coverage in the Lab Wing", "low", "acknowledged"),
         )[i]
         location = Location(id=key, building=building, floor=floor)
         db.add(location)
         incident = db.get(Incident, f"INC-DEMO-{i + 1}")
         if not incident:
             incident = Incident(id=f"INC-DEMO-{i + 1}", title=title, building=building, floor=floor,
-                                category=category, severity=severity, status="open", reports=1)
+                                category=category, severity=severity, status=status, reports=1)
             db.add(incident)
         db.flush()
         db.add(Report(id=str(uuid4()), incident_id=incident.id, location_id=key, category=category,
                       description=f"Synthetic example: {title.lower()} during a scheduled lab session."))
         db.add(Event(id=str(uuid4()), incident_id=incident.id, kind="fixture.seeded", note="Synthetic campus example"))
+        if status != "open":
+            db.add(Event(id=str(uuid4()), incident_id=incident.id, kind="status.changed",
+                         note=f"open -> {status} (synthetic fixture)"))
     db.commit()
 
 
