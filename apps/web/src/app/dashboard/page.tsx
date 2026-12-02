@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import MobileMenu from "@/components/mobile-menu";
-import { api, securityApi, type Alert, type AuthSession, type Building, type Device, type Detail, type Evaluation, type EvaluationMethod, type Incident, type Model, type Prediction, type Report, type Status, type Summary } from "@/lib/api-client";
+import ModelEvaluation from "@/components/model-evaluation";
+import { api, securityApi, type Alert, type AuthSession, type Building, type Device, type Detail, type Incident, type Model, type Prediction, type Report, type Status, type Summary } from "@/lib/api-client";
 
 const statuses: Status[] = ["open", "acknowledged", "investigating", "resolved", "closed"];
 const categories = { slow_network: "Slow network", cannot_connect: "Cannot connect", weak_signal: "Weak signal", disconnects: "Frequent disconnects" };
@@ -16,8 +17,6 @@ const PAGE_SIZE = 25;
 const dashboardLinks = [["Home", "/"], ["Overview", "/dashboard#overview"], ["Alerts", "/dashboard#alerts"],
   ["Incidents", "/dashboard#incident-centre"], ["Devices", "/dashboard#devices"], ["Analytics", "/dashboard#model"],
   ["User administration", "/dashboard#users"], ["New report", "/dashboard#new-report"]] as const;
-const methods: readonly (readonly [EvaluationMethod, string])[] = [["constant", "Constant"],
-  ["isolation_forest", "Isolation Forest"], ["standard", "Standard AE"], ["dropout", "Dropout AE"]];
 const errorText = (error: unknown) => error instanceof Error ? error.message : "Unable to complete request";
 const timestamp = (value: string) => new Date(value).toISOString().replace("T", " ").slice(0, 16) + " UTC";
 
@@ -125,17 +124,17 @@ export default function Dashboard() {
   return <div className="app-shell">
     <a className="skip-link" href="#overview">Skip to content</a>
     <aside className="sidebar">
-      <Link className="brand" href="/" aria-label="Campus Net Monitor home"><div className="brand-mark"><Wifi size={19}/></div><div><strong>CampusNetMirror</strong><span>INCIDENT INTELLIGENCE</span></div></Link>
+      <Link className="brand" href="/" aria-label="Campus Net Monitor home"><div className="brand-mark"><Wifi size={19} aria-hidden="true"/></div><div><strong>CampusNetMirror</strong><span>INCIDENT INTELLIGENCE</span></div></Link>
       <div className="nav-label">OPERATIONS</div>
       <nav aria-label="Workspace">
-        <a className="nav-item active" href="#overview" aria-label="Overview"><Activity size={17}/>Overview</a>
-        <a className="nav-item" href="#incident-centre" aria-label="Incident centre"><Activity size={17}/>Incidents</a>
-        <a className="nav-item" href="#alerts" aria-label="Alerts"><Activity size={17}/>Alerts</a>
-        <a className="nav-item" href="#devices" aria-label="Devices"><Map size={17}/>Devices</a>
-        <a className="nav-item" href="#topology" aria-label="Campus topology"><Map size={17}/>Campus topology</a>
-        <a className="nav-item" href="#model" aria-label="Research model"><Cpu size={17}/>Analytics</a>
-        {account?.role === "SUPER_ADMIN" && <a className="nav-item" href="#users" aria-label="User administration"><Activity size={17}/>User administration</a>}
-        {account && account.role !== "VIEWER" && <a className="nav-item" href="#new-report" aria-label="New demo report"><FilePlus2 size={17}/>New report</a>}
+        <a className="nav-item active" href="#overview" aria-label="Overview"><Activity size={17} aria-hidden="true"/>Overview</a>
+        <a className="nav-item" href="#incident-centre" aria-label="Incident centre"><Activity size={17} aria-hidden="true"/>Incidents</a>
+        <a className="nav-item" href="#alerts" aria-label="Alerts"><Activity size={17} aria-hidden="true"/>Alerts</a>
+        <a className="nav-item" href="#devices" aria-label="Devices"><Map size={17} aria-hidden="true"/>Devices</a>
+        <a className="nav-item" href="#topology" aria-label="Campus topology"><Map size={17} aria-hidden="true"/>Campus topology</a>
+        <a className="nav-item" href="#model" aria-label="Research model"><Cpu size={17} aria-hidden="true"/>Analytics</a>
+        {account?.role === "SUPER_ADMIN" && <a className="nav-item" href="#users" aria-label="User administration"><Activity size={17} aria-hidden="true"/>User administration</a>}
+        {account && account.role !== "VIEWER" && <a className="nav-item" href="#new-report" aria-label="New demo report"><FilePlus2 size={17} aria-hidden="true"/>New report</a>}
       </nav>
       <div className="sidebar-bottom"><div className="demo-note"><div className="demo-dot"/><div><b>Demo environment</b><span>No live campus connection</span></div></div></div>
     </aside>
@@ -144,7 +143,6 @@ export default function Dashboard() {
       <div className="page-content release-page">
         <section className="page-heading"><div><div className="eyebrow">NETWORK OPERATIONS WORKSPACE</div><h1>Campus incident review</h1><p>Review synthetic reports and test an advisory model with archived research telemetry.</p></div></section>
         <div className="demo-banner"><div><b>Two separate data sources</b><span>The campus, topology and reports are synthetic. The approved GuifiSants telemetry samples were measured elsewhere and are not evidence about these campus incidents.</span></div></div>
-        {!authReady && <p role="status">Verifying secure session…</p>}
         {authReady && account && <div className="session-bar"><span>Signed in as <strong>{account.email}</strong> · {account.role.replaceAll("_", " ")}</span><Button variant="outline" size="sm" onClick={() => void signOut()}>Sign out</Button></div>}
         {authError && <p role="alert" className="error-text">{authError} <button className="text-button" onClick={() => setRefresh(x => x + 1)}>Retry workspace</button></p>}
         {error && !authError && <p role="alert" className="error-text">{error} <button className="text-button" onClick={() => setRefresh(x => x + 1)}>Retry workspace</button></p>}
@@ -175,7 +173,7 @@ export default function Dashboard() {
           {detail?.id === selected && detail && <Inspector key={detail.id} detail={detail} model={model} canWrite={account.role !== "VIEWER"} refresh={() => setRefresh(x => x + 1)}/>}
         </section>
         <section className="release-panel" id="alerts"><h2>Alerts</h2><p>Alert resolution requires the <code>alerts:resolve</code> permission and is recorded atomically.</p>
-          {alerts.length === 0 ? <p>No unresolved alerts.</p> : <ul className="release-list">{alerts.map(alert => <li key={alert.id}><strong>{alert.title}</strong><small>{alert.device.name} · {alert.device.building.name} · {timestamp(alert.createdAt)} · {alert.resolvedAt ? "Resolved" : "Open"}</small>
+          {!rows && !error ? <p role="status">Loading alerts…</p> : alerts.length === 0 ? <p>No unresolved alerts.</p> : <ul className="release-list">{alerts.map(alert => <li key={alert.id}><strong>{alert.title}</strong><small>{alert.device.name} · {alert.device.building.name} · {timestamp(alert.createdAt)} · {alert.resolvedAt ? "Resolved" : "Open"}</small>
             {!alert.resolvedAt && account && account.role !== "VIEWER" && <Button variant="outline" size="sm" onClick={() => void resolveAlert(alert.id)}>Resolve alert</Button>}</li>)}</ul>}
         </section>
         <div className="release-two">
@@ -189,54 +187,23 @@ export default function Dashboard() {
             </form>
           </section>}
           <section className="release-panel" id="topology"><h2>Campus topology</h2><p>Synthetic layout only; there is no live campus equipment connection.</p>
-            <div className="topology"><div className="topo-node router"><div><Wifi size={18}/></div><b>{summary?.topology.root ?? "Synthetic campus core"}</b></div>
-              <div className="release-topology">{summary?.topology.locations.map(x => <div key={x.id} className="topo-node"><div><Building2 size={17}/></div><b>{x.building}</b><span>{x.floor}</span></div>)}</div>
+            <div className="topology"><div className="topo-node router"><div><Wifi size={18} aria-hidden="true"/></div><b>{summary?.topology.root ?? "Synthetic campus core"}</b></div>
+              <div className="release-topology">{summary?.topology.locations.map(x => <div key={x.id} className="topo-node"><div><Building2 size={17} aria-hidden="true"/></div><b>{x.building}</b><span>{x.floor}</span></div>)}</div>
             </div>
           </section>
         </div>
         <section className="release-panel" id="devices"><h2>Managed access points</h2><p>Network addresses and firmware are only returned to roles with <code>devices:read_full</code>.</p>
-          {devices.length === 0 ? <p>No provisioned access points.</p> : <div className="table-wrap" tabIndex={0} role="region" aria-label="Access point inventory"><table><thead><tr><th scope="col">Device</th><th scope="col">Building</th><th scope="col">State</th>{account?.role !== "VIEWER" && <><th scope="col">IP address</th><th scope="col">MAC address</th><th scope="col">Firmware</th></>}</tr></thead><tbody>{devices.map(device => <tr key={device.id}><th scope="row">{device.name}</th><td>{device.building.name}</td><td>{device.status}</td>{account?.role !== "VIEWER" && <><td>{device.ipAddress}</td><td>{device.macAddress}</td><td>{device.firmwareVersion}</td></>}</tr>)}</tbody></table></div>}
+          {!rows && !error ? <p role="status">Loading access points…</p> : devices.length === 0 ? <p>No provisioned access points.</p> : <div className="table-wrap" tabIndex={0} role="region" aria-label="Access point inventory"><table><thead><tr><th scope="col">Device</th><th scope="col">Building</th><th scope="col">State</th>{account?.role !== "VIEWER" && <><th scope="col">IP address</th><th scope="col">MAC address</th><th scope="col">Firmware</th></>}</tr></thead><tbody>{devices.map(device => <tr key={device.id}><th scope="row">{device.name}</th><td>{device.building.name}</td><td>{device.status}</td>{account?.role !== "VIEWER" && <><td>{device.ipAddress}</td><td>{device.macAddress}</td><td>{device.firmwareVersion}</td></>}</tr>)}</tbody></table></div>}
           {account.role === "SUPER_ADMIN" && <form className="release-form" onSubmit={async event => { event.preventDefault(); const form = event.currentTarget; const data = new FormData(form); try { await securityApi("devices", Object.fromEntries(data)); setNotice("Access point created and audited."); form.reset(); setRefresh(x => x + 1); } catch (e) { setNotice(errorText(e)); } }}><h3>Provision access point</h3><label>Name<Input name="name" required minLength={2} maxLength={80}/></label><label>Building<select name="buildingId" required>{buildings.map(building => <option key={building.id} value={building.id}>{building.name}</option>)}</select></label><label>IP address<Input name="ipAddress" required inputMode="url" placeholder="192.0.2.10"/></label><label>MAC address<Input name="macAddress" required placeholder="02:00:5e:00:00:10"/></label><label>Firmware version<Input name="firmwareVersion" required maxLength={80}/></label><Button type="submit">Add device</Button></form>}
           {devices.length > 0 && account?.role !== "VIEWER" && <div className="device-actions">{devices.map(device => <Button key={device.id} variant="outline" size="sm" onClick={async () => { try { await securityApi(`devices/${device.id}/reboot`, {}); setNotice("Simulated reboot queued and audited; no physical network command was sent."); } catch (e) { setNotice(errorText(e)); } }}>Queue simulated reboot · {device.name}</Button>)}</div>}
         </section>
         {account?.role === "SUPER_ADMIN" && <AdminUsers refresh={() => setRefresh(x => x + 1)}/>}
-        <section className="release-panel" id="model"><h2>Research model</h2>{model && <><h3>{model.name} · v{model.version}</h3><p>Unsupervised anomaly detection · <a className="text-button" href={`https://doi.org/${model.source_doi}`}>{model.dataset}</a></p><ul>{model.limitations.map(item => <li key={item}>{item}</li>)}</ul><ModelEvaluation key={model.version}/></>}</section>
+        <section className="release-panel" id="model"><h2>Research model</h2>{!model && !error && <p role="status">Loading research model…</p>}{model && <><h3>{model.name} · v{model.version}</h3><p>Unsupervised anomaly detection · <a className="text-button" href={`https://doi.org/${model.source_doi}`}>{model.dataset}</a></p><ul>{model.limitations.map(item => <li key={item}>{item}</li>)}</ul><ModelEvaluation key={model.version}/></>}</section>
         <footer className="footer">CampusNetMirror · Applied ML research prototype · no automated network actions</footer>
       </div>
     </main>
     {notice && <div className="toast" role="status">{notice}<button type="button" onClick={() => setNotice("")} aria-label="Dismiss message">×</button></div>}
   </div>;
-}
-
-function ModelEvaluation() {
-  const [evaluation, setEvaluation] = useState<Evaluation>();
-  const [error, setError] = useState("");
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    api<Evaluation>("models/active/evaluation", undefined, controller.signal).then(result => {
-      if (!controller.signal.aborted) setEvaluation(result);
-    }).catch(e => { if (!controller.signal.aborted) setError(errorText(e)); });
-    return () => controller.abort();
-  }, [retry]);
-  if (error) return <p role="alert" className="error-text">{error} <button className="text-button" onClick={() => { setError(""); setRetry(x => x + 1); }}>Retry evaluation</button></p>;
-  if (!evaluation) return <p role="status">Loading held-out evaluation…</p>;
-  return <details className="evaluation-details" open>
-    <summary>Held-out model evaluation</summary>
-    <p>{evaluation.test_captures.toLocaleString()} archived test captures; {evaluation.event_captures} during the documented event. All rows reuse that same held-out set.</p>
-    <div className="table-wrap" tabIndex={0} role="region" aria-label="Held-out average precision by telemetry condition">
-      <table>
-        <caption>Mean average precision (standard deviation where applicable)</caption>
-        <thead><tr><th scope="col">Telemetry available</th>{methods.map(([id, label]) => <th scope="col" key={id}>{label}</th>)}<th scope="col">Event alerts</th><th scope="col">Outside-window alerts</th></tr></thead>
-        <tbody>{evaluation.conditions.map(row => <tr key={row.views.join("+")}>
-          <th scope="row">{row.views.join(" + ")}</th>
-          {methods.map(([id]) => <td key={id}>{row.methods[id].mean_ap.toFixed(3)}{row.methods[id].sd_ap !== null && ` ± ${row.methods[id].sd_ap.toFixed(3)}`}</td>)}
-          <td>{row.event_alerts} / {evaluation.event_captures}</td><td>{row.outside_alerts} / {evaluation.test_captures - evaluation.event_captures}</td>
-        </tr>)}</tbody>
-      </table>
-    </div>
-    <p>Alerts use the validation threshold for deployed seed {evaluation.deployed_seed}. Outside-window alerts are not verified false positives; one event does not establish operational reliability.</p>
-  </details>;
 }
 
 function AdminUsers({ refresh }: { refresh: () => void }) {

@@ -17,7 +17,7 @@ export default function Login() {
     try {
       await securityApi("auth/login", { email: data.get("email"), password: data.get("password") });
       const requested = new URLSearchParams(window.location.search).get("next") ?? "";
-      const destination = ["/dashboard", "/dashboard#overview", "/dashboard#alerts", "/dashboard#incident-centre",
+      const destination = ["/dashboard", "/analytics", "/dashboard#overview", "/dashboard#alerts", "/dashboard#incident-centre",
         "/dashboard#devices", "/dashboard#topology", "/dashboard#model", "/dashboard#users", "/dashboard#new-report"]
         .includes(requested) ? requested : "/dashboard";
       router.replace(destination); router.refresh();
