@@ -80,3 +80,24 @@ jobs:
           curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://localhost:8000/ready
           cd apps/web
           corepack pnpm smoke
+      - name: Verify sign-in and image caching in the production container
+        run: |
+          docker build --target runner -t campusnet-web-ci apps/web
+          runtime_env=$(mktemp)
+          trap 'rm -f "$runtime_env"; docker rm -f campusnet-web-ci >/dev/null 2>&1 || true' EXIT
+          grep -E '^(AUTH_DATABASE_URL|AUTH_SIGNING_SECRET|GATEWAY_SECRET)=' .env > "$runtime_env"
+          export CONTAINER_ORIGIN=http://localhost:13000
+          docker run -d --name campusnet-web-ci --network host --env-file "$runtime_env" \
+            -e PORT=13000 -e WEB_PUBLIC_ORIGIN="$CONTAINER_ORIGIN" campusnet-web-ci
+          curl --fail --retry 20 --retry-connrefused --retry-delay 2 "$CONTAINER_ORIGIN/api/health"
+          node --input-type=module <<'JS'
+          const origin = process.env.CONTAINER_ORIGIN;
+          const result = await fetch(`${origin}/api/auth/login`, {
+            method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: process.env.SMOKE_EMAIL, password: process.env.SMOKE_PASSWORD }),
+            signal: AbortSignal.timeout(20000),
+          });
+          if (result.status !== 200) throw new Error(`Container sign-in returned ${result.status}`);
+          JS
+          curl --fail --output /dev/null "$CONTAINER_ORIGIN/_next/image?url=%2Finfrastructure-campus.webp&w=640&q=75"
+          docker exec campusnet-web-ci sh -ec 'test -w /app/.next/cache && test -n "$(find /app/.next/cache/images -type f -print -quit)"'

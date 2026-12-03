@@ -28,7 +28,10 @@ export async function boundary(handler: () => Promise<Response>) {
       response = respond({ error: "CONFLICT", detail: "The resource changed or already exists", request_id: requestId }, 409);
     } else {
       // Never log credential inputs, database error messages, or the raw exception.
-      console.error(JSON.stringify({ requestId, kind: error instanceof Error ? error.name : "UnknownError" }));
+      const databaseCode = error instanceof Prisma.PrismaClientInitializationError ? error.errorCode
+        : error instanceof Prisma.PrismaClientKnownRequestError ? error.code : undefined;
+      console.error(JSON.stringify({ requestId, kind: error instanceof Error ? error.name : "UnknownError",
+        ...(databaseCode && /^P\d{4}$/.test(databaseCode) ? { databaseCode } : {}) }));
       response = respond({ error: "SERVICE_UNAVAILABLE", detail: "Request could not be completed", request_id: requestId }, 503);
     }
   }
