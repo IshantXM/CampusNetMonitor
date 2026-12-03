@@ -25,7 +25,9 @@ jobs:
       - run: uv run ruff check .
       - run: uv run pytest
   full-stack:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      SMOKE_BROWSER_CHANNEL: chrome
     services:
       postgres:
         image: postgres:18.7-alpine
@@ -68,8 +70,8 @@ jobs:
       - run: node scripts/local.mjs setup
       - run: corepack pnpm lint && corepack pnpm typecheck && corepack pnpm test
         working-directory: apps/web
-      - run: corepack pnpm exec playwright install --with-deps chromium
-        working-directory: apps/web
+      - name: Verify the runner-provided Chrome browser
+        run: google-chrome --version
       - run: |
           node scripts/local.mjs start &
           runner=$!
