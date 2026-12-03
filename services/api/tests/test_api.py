@@ -90,6 +90,39 @@ def test_concurrent_reports_share_one_group(client):
     assert client.get(f"/api/v1/incidents/{incident_ids.pop()}").json()["reports"] == 8
 
 
+def test_infrastructure_intake_grouping_filters_and_history(client):
+    def submit(category, location="library-1"):
+        return client.post("/api/v1/reports", json={**REPORT, "category": category, "location_id": location})
+
+    assert any(row["id"] == "hostel-a" for row in client.get("/api/v1/dashboard/summary").json()["topology"]["locations"])
+    cases = [("network_outage", "library-1"), ("power_outage", "library-1"), ("water_supply_issue", "library-1"),
+             ("hostel_maintenance", "hostel-a"), ("hostel_maintenance", "hostel-a")]
+    created = [submit(category, location) for category, location in cases]
+    assert all(r.status_code == 201 for r in created)
+    ids = [r.json()["incident_id"] for r in created]
+    assert len(set(ids)) == 5
+    assert submit("network_outage").json()["incident_id"] == ids[0]
+    assert submit("network_outage", "engineering-2").json()["incident_id"] != ids[0]
+    assert submit("hostel_maintenance").status_code == 422
+    assert submit("other").status_code == 422
+    for offset in range(2):
+        response = client.get("/api/v1/incidents", params={"category": "hostel_maintenance", "status": "open",
+                              "sort": "oldest", "limit": 1, "offset": offset})
+        assert [row["id"] for row in response.json()] == [ids[3 + offset]]
+    maintenance = f"/api/v1/incidents/{ids[3]}"
+    assert client.post(f"{maintenance}/status", json={"status": "resolved"}).status_code == 409
+    assert client.post(f"{maintenance}/status", json={"status": "acknowledged"}).status_code == 200
+    assert client.post(f"{maintenance}/notes", json={"note": "Fictional inspection recorded"}).status_code == 201
+    assert {e["kind"] for e in client.get(maintenance).json()["events"]} == {"report.received", "status.changed", "note.added"}
+    assert client.get(f"/api/v1/incidents/{ids[4]}").json()["status"] == "open"
+    assert [row["id"] for row in client.get("/api/v1/incidents?category=hostel_maintenance&status=open").json()] == [ids[4]]
+    for incident_id in ids[1:]:
+        response = client.post("/api/v1/diagnoses", json={"incident_id": incident_id, "sample_id": "mesh-event",
+                               "available_modalities": ["traffic"]})
+        assert response.status_code == 422
+        assert client.get(f"/api/v1/incidents/{incident_id}").json()["predictions"] == []
+
+
 def test_status_and_notes(client):
     base = "/api/v1/incidents/INC-DEMO-1"
     assert client.post(f"{base}/status", json={"status": "closed"}).status_code == 409

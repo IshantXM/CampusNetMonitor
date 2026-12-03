@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CampusNetMirror | Network Operations",
-  description: "Campus network incident intelligence research prototype.",
+  title: "Campus Net Monitor | Campus Infrastructure",
+  description: "Staff incident reporting and hostel maintenance workspace.",
   icons: { icon: "/brand-icon.svg" },
 };
 

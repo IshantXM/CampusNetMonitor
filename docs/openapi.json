@@ -119,6 +119,32 @@
               "default": 0,
               "title": "Offset"
             }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "slow_network",
+                    "cannot_connect",
+                    "weak_signal",
+                    "disconnects",
+                    "network_outage",
+                    "power_outage",
+                    "water_supply_issue",
+                    "hostel_maintenance"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
           }
         ],
         "responses": {
@@ -537,7 +563,11 @@
               "slow_network",
               "cannot_connect",
               "weak_signal",
-              "disconnects"
+              "disconnects",
+              "network_outage",
+              "power_outage",
+              "water_supply_issue",
+              "hostel_maintenance"
             ],
             "title": "Category"
           },
@@ -983,7 +1013,11 @@
               "slow_network",
               "cannot_connect",
               "weak_signal",
-              "disconnects"
+              "disconnects",
+              "network_outage",
+              "power_outage",
+              "water_supply_issue",
+              "hostel_maintenance"
             ],
             "title": "Category"
           },
@@ -1166,7 +1200,11 @@
               "slow_network",
               "cannot_connect",
               "weak_signal",
-              "disconnects"
+              "disconnects",
+              "network_outage",
+              "power_outage",
+              "water_supply_issue",
+              "hostel_maintenance"
             ],
             "title": "Category"
           },
@@ -1206,7 +1244,11 @@
               "slow_network",
               "cannot_connect",
               "weak_signal",
-              "disconnects"
+              "disconnects",
+              "network_outage",
+              "power_outage",
+              "water_supply_issue",
+              "hostel_maintenance"
             ],
             "title": "Category"
           },

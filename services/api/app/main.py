@@ -25,7 +25,10 @@ from .model import MeshModel
 
 
 log = logging.getLogger("uvicorn.error")
-Category = Literal["slow_network", "cannot_connect", "weak_signal", "disconnects"]
+Category = Literal["slow_network", "cannot_connect", "weak_signal", "disconnects", "network_outage",
+                   "power_outage", "water_supply_issue", "hostel_maintenance"]
+NETWORK_CATEGORIES = {"slow_network", "cannot_connect", "weak_signal", "disconnects", "network_outage"}
+HOSTEL = ("hostel-a", "Hostel A", "Common Area")
 Status = Literal["open", "acknowledged", "investigating", "resolved", "closed"]
 View = Literal["compute", "memory", "traffic"]
 TRANSITIONS = {"open": "acknowledged", "acknowledged": "investigating", "investigating": "resolved", "resolved": "closed"}
@@ -34,7 +37,7 @@ LOCATIONS = (
     ("centre-ground", "Student Centre", "Ground"), ("engineering-3", "Engineering Block", "Floor 3"),
 )
 TOPOLOGY = {"is_demo": True, "root": "Synthetic campus core", "locations": [
-    {"id": key, "building": building, "floor": floor} for key, building, floor in LOCATIONS
+    {"id": key, "building": building, "floor": floor} for key, building, floor in (*LOCATIONS, HOSTEL)
 ]}
 
 
@@ -73,6 +76,9 @@ class LimitBody:
 
 
 def seed(db):
+    key, building, floor = HOSTEL
+    if not db.get(Location, key):
+        db.add(Location(id=key, building=building, floor=floor))
     for i, (key, building, floor) in enumerate(LOCATIONS):
         if db.get(Location, key):
             continue
@@ -398,10 +404,12 @@ def create_app(database_url=None, model_path=None, *, enforce_gateway=True):
     @app.get("/api/v1/incidents", response_model=list[IncidentOut])
     def list_incidents(status: Status | None = None, sort: Literal["newest", "oldest"] = "newest",
                        limit: Annotated[int, Query(ge=1, le=100)] = 50, offset: Annotated[int, Query(ge=0)] = 0,
-                       db=Depends(get_db)):
+                       category: Category | None = None, db=Depends(get_db)):
         query = select(Incident)
         if status:
             query = query.where(Incident.status == status)
+        if category:
+            query = query.where(Incident.category == category)
         order = Incident.created_at.desc() if sort == "newest" else Incident.created_at.asc()
         return [incident_json(row) for row in db.scalars(query.order_by(order, Incident.id).limit(limit).offset(offset))]
 
@@ -413,28 +421,41 @@ def create_app(database_url=None, model_path=None, *, enforce_gateway=True):
         location = db.get(Location, payload.location_id)
         if not location:
             raise HTTPException(422, "Select an existing synthetic campus location")
+        maintenance = payload.category == "hostel_maintenance"
+        if maintenance and location.id != HOSTEL[0]:
+            raise HTTPException(422, "Select a hostel location for maintenance")
         stamp = now()
         key = f"{location.id}:{payload.category}:{int(stamp.timestamp()) // (60 * bucket_size)}"
-        group = db.get(Group, key)
-        if group is None:
-            try:
-                with db.begin_nested():
-                    row = Incident(id=str(uuid4()), title=f"{payload.category.replace('_', ' ').title()} · {location.building}",
-                                   building=location.building, floor=location.floor, category=payload.category, created_at=stamp)
-                    db.add(row)
-                    db.flush()
-                    group = Group(key=key, incident_id=row.id)
-                    db.add(group)
-                    db.flush()
-            except IntegrityError:
-                group = db.get(Group, key)
-                if group is None:
-                    raise
-        report = Report(id=str(uuid4()), incident_id=group.incident_id, location_id=location.id,
+        def new_incident():
+            return Incident(id=str(uuid4()), title=f"{payload.category.replace('_', ' ').title()} · {location.building}",
+                            building=location.building, floor=location.floor, category=payload.category, created_at=stamp)
+
+        if maintenance:
+            row = new_incident()
+            db.add(row)
+            db.flush()
+            incident_id = row.id
+        else:
+            group = db.get(Group, key)
+            if group is None:
+                try:
+                    with db.begin_nested():
+                        row = new_incident()
+                        db.add(row)
+                        db.flush()
+                        group = Group(key=key, incident_id=row.id)
+                        db.add(group)
+                        db.flush()
+                except IntegrityError:
+                    group = db.get(Group, key)
+                    if group is None:
+                        raise
+            incident_id = group.incident_id
+        report = Report(id=str(uuid4()), incident_id=incident_id, location_id=location.id,
                         category=payload.category, description=payload.description, created_at=stamp)
         db.add(report)
-        db.execute(update(Incident).where(Incident.id == group.incident_id).values(reports=Incident.reports + 1))
-        db.add(Event(id=str(uuid4()), incident_id=group.incident_id, kind="report.received", note="Synthetic report received"))
+        db.execute(update(Incident).where(Incident.id == incident_id).values(reports=Incident.reports + 1))
+        db.add(Event(id=str(uuid4()), incident_id=incident_id, kind="report.received", note="Synthetic report received"))
         audit_change(db, "report:create", report.id)
         db.commit()
         return report_json(report)
@@ -493,7 +514,8 @@ def create_app(database_url=None, model_path=None, *, enforce_gateway=True):
 
     @app.post("/api/v1/diagnoses", response_model=DiagnosisOut, status_code=201)
     def diagnose(payload: DiagnosisIn, db=Depends(get_db)):
-        require_incident(db, payload.incident_id)
+        if require_incident(db, payload.incident_id).category not in NETWORK_CATEGORIES:
+            raise HTTPException(422, "Archived scoring is available for network incidents only")
         model = app.state.model
         if payload.sample_id not in model.samples:
             raise HTTPException(404, "Approved sample not found")

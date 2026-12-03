@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { securityApi } from "@/lib/api-client";
+import { isIssueCategory } from "@/lib/issue-categories";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -17,9 +18,11 @@ export default function Login() {
     try {
       await securityApi("auth/login", { email: data.get("email"), password: data.get("password") });
       const requested = new URLSearchParams(window.location.search).get("next") ?? "";
-      const destination = ["/dashboard", "/analytics", "/dashboard#overview", "/dashboard#alerts", "/dashboard#incident-centre",
+      const allowed = ["/dashboard", "/analytics", "/dashboard#overview", "/dashboard#alerts", "/dashboard#incident-centre",
         "/dashboard#devices", "/dashboard#topology", "/dashboard#model", "/dashboard#users", "/dashboard#new-report"]
-        .includes(requested) ? requested : "/dashboard";
+      const filtered = /^\/dashboard\?category=([a-z_]+)#incident-centre$/.exec(requested);
+      const destination = allowed.includes(requested) ? requested : filtered && isIssueCategory(filtered[1])
+        ? `/dashboard?category=${filtered[1]}#incident-centre` : "/dashboard";
       router.replace(destination); router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Sign-in failed"); }
     finally { setBusy(false); }

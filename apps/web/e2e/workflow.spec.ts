@@ -15,16 +15,15 @@ test("landing is a responsive, clearly labeled demo with working navigation", as
   await page.goto("/");
   await expect(page).toHaveTitle(/Campus Net Monitor/);
   await expect(page.getByRole("banner")).toHaveCSS("display", "grid");
-  await expect(page.getByRole("heading", { level: 1, name: "Campus Net Monitor" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Campus Infrastructure.*at Your Fingertips/i })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
-  await expect(page.getByText("Reliable & Scalable", { exact: true })).toBeInViewport();
-  await expect(page.getByText(/active devices|network uptime|avg latency/i)).toHaveCount(0);
-  const illustration = page.getByRole("img", { name: /glowing emerald Wi-Fi links/i });
-  await expect(illustration).toBeVisible();
-  await expect(illustration).toHaveJSProperty("naturalWidth", 1086);
+  await expect(page.getByText("A Smarter Campus", { exact: true })).toBeInViewport();
+  await expect(page.locator("body")).not.toContainText(/\blive\b|uptime|24\/7|real[- ]time/i);
+  await expect(page.getByRole("link", { name: /Power & Water Incidents/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Hostel Maintenance/ })).toHaveAttribute("href", /category=hostel_maintenance/);
   if (process.env.LANDING_SCREENSHOT) await page.screenshot({ path: process.env.LANDING_SCREENSHOT, animations: "disabled" });
   await expect(page.getByText("Network Online", { exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "Learn More" }).click();
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "About" }).click();
   await expect(page).toHaveURL(/#about$/);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -36,8 +35,8 @@ test("burger links reach each section and reduced motion disables fades", async 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const [label, location, target] of [
-    ["Home", "/", "Campus Net Monitor"], ["Analytics", "/dashboard#model", "Research model"],
-    ["Alerts", "/dashboard#alerts", "Alerts"], ["Devices", "/dashboard#devices", "Managed access points"],
+    ["Home", "/", "Campus Infrastructure at Your Fingertips"], ["Network", "/dashboard?category=network_outage#incident-centre", "Incident centre"],
+    ["Incidents", "/dashboard#incident-centre", "Incident centre"], ["Maintenance", "/dashboard?category=hostel_maintenance#incident-centre", "Incident centre"],
     ["About", "/#about", ""],
   ]) {
     await page.goto("/");
@@ -45,7 +44,7 @@ test("burger links reach each section and reduced motion disables fades", async 
     await page.getByLabel("Open navigation").click();
     const nav = page.getByRole("navigation", { name: "Mobile navigation" });
     await nav.getByRole("link", { name: label, exact: true }).click();
-    await expect(page).toHaveURL(url => url.pathname + url.hash === location);
+    await expect(page).toHaveURL(url => url.pathname + url.search + url.hash === location);
     if (target) await expect(page.getByRole("heading", { name: target, exact: true })).toBeVisible();
     else await expect(page.locator("#about")).toBeInViewport();
     await expect(nav).not.toBeVisible();
@@ -72,7 +71,7 @@ test("report, review, record a note, and score archived telemetry", async ({ pag
   if (pauseForRecording) await page.waitForTimeout(pauseForRecording);
   await page.getByRole("link", { name: "View Dashboard" }).click();
   await expect(page.getByRole("heading", { name: "Campus incident review" })).toBeVisible();
-  await expect(page.getByText("Two separate data sources")).toBeVisible();
+  await expect(page.getByText("Synthetic campus records")).toBeVisible();
   if (pauseForRecording) await page.waitForTimeout(pauseForRecording);
   await page.getByRole("link", { name: "New demo report" }).click();
   await page.getByLabel("Location").selectOption("library-1");
